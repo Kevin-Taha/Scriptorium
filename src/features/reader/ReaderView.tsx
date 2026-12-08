@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo } from 'react';
-import { LibraryBig, NotebookText, PanelLeft, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Crop, LibraryBig, NotebookText, PanelLeft, Search } from 'lucide-react';
 import { AppearanceMenu } from '@/app/AppearanceMenu';
 import { navigate } from '@/app/router';
 import { usePagesInverted, useSettingsStore } from '@/app/settingsStore';
@@ -18,6 +18,12 @@ import { OutlinePanel } from '../navigation/OutlinePanel';
 import { PageIndicator } from '../navigation/PageIndicator';
 import { ReturnPill } from '../navigation/ReturnPill';
 import { useKeyboardShortcuts } from '../navigation/useKeyboardShortcuts';
+import {
+  FigureCaptureControls,
+  FigureCaptureSurface,
+  figureBounds,
+  type FigureSelection,
+} from '../notes/FigureCapture';
 import { MarginColumn } from '../notes/MarginColumn';
 import { NotesPanel } from '../notes/NotesPanel';
 import { useNotesStore } from '../notes/notesStore';
@@ -29,17 +35,18 @@ import { GoToPalette } from '../palette/GoToPalette';
 import { openGoTo } from '../palette/paletteStore';
 import { SearchHighlights } from '../search/SearchHighlights';
 import { useSearchShortcut } from '../search/useSearchShortcut';
+import type { FigureClickHandler } from './pageRenderer';
 import { closeSidebarIfOverlay, SIDEBAR_OVERLAY_QUERY, useReaderStore, type SidebarTab } from './readerStore';
 import { ToolbarMore } from './ToolbarMore';
 import { Viewer, type PageSize } from './Viewer';
 import './reader.css';
 
 const renderMargin = (page: number, size: PageSize) => <MarginColumn page={page} size={size} />;
-const renderPageOverlay = (page: number, size: PageSize) => (
+const renderAnnotations = (page: number, size: PageSize) => (
   <>
     <PageHighlights page={page} size={size} />
     <SearchHighlights page={page} size={size} />
-    <PageNoteMarkers page={page} size={size} />
+    <PageNoteMarkers page={page} />
     <BookmarkRibbon page={page} />
   </>
 );
@@ -51,19 +58,70 @@ export function ReaderView() {
   const inverted = usePagesInverted();
   const bookMap = useSettingsStore((s) => s.bookMap);
   const readingRuler = useSettingsStore((s) => s.readingRuler);
+  const [capturing, setCapturing] = useState(false);
+  const [figure, setFigure] = useState<FigureSelection | null>(null);
+  const captureTrigger = useRef<HTMLButtonElement>(null);
   useKeyboardShortcuts();
   useSearchShortcut();
   useRibbonReveal();
 
+  const startCapture = (trigger: HTMLButtonElement) => {
+    captureTrigger.current = trigger;
+    closeSidebarIfOverlay();
+    window.getSelection()?.removeAllRanges();
+    setCapturing(true);
+  };
+  const clearCapture = useCallback(() => {
+    setCapturing(false);
+    setFigure(null);
+  }, []);
+  const cancelCapture = useCallback(() => {
+    clearCapture();
+    captureTrigger.current?.focus({ preventScroll: true });
+  }, [clearCapture]);
+  const chooseFigure = useCallback<FigureClickHandler>((page, rect, trigger) => {
+    captureTrigger.current = trigger;
+    setFigure({ page, rect });
+  }, []);
+  const saveFigure = (edit: boolean) => {
+    if (!figure) return;
+    const { page, rect } = figure;
+    useNotesStore.getState().addNote({ page, y: rect.y, figure: rect, edit });
+    cancelCapture();
+  };
+  const renderPageOverlay = useCallback(
+    (page: number, size: PageSize) => (
+      <>
+        {renderAnnotations(page, size)}
+        {capturing && (
+          <FigureCaptureSurface
+            page={page}
+            rect={figure?.page === page ? figure.rect : undefined}
+            onSelect={setFigure}
+          />
+        )}
+        {!capturing && figure?.page === page && (
+          <span
+            aria-hidden="true"
+            className="figure-capture-surface__box"
+            style={figureBounds(figure.rect)}
+          />
+        )}
+      </>
+    ),
+    [capturing, figure],
+  );
+
   return (
     <div className={`reader${inverted ? ' invert-pages' : ''}`} data-sidebar-open={sidebarOpen}>
-      <ReaderToolbar />
+      <ReaderToolbar capturing={capturing} onCapture={capturing ? cancelCapture : startCapture} />
       <div className="reader__body">
         {sidebarOpen && <ReaderSidebar />}
         <main className="reader__main" aria-label="Document">
           <Viewer
             pdf={pdf}
             onLinkClick={jumpTo}
+            onFigureClick={chooseFigure}
             renderMargin={renderMargin}
             renderPageOverlay={renderPageOverlay}
           />
@@ -71,7 +129,16 @@ export function ReaderView() {
           {readingRuler && <ReadingRuler />}
           {bookMap && <BookMap />}
           <ReturnPill />
-          <SelectionNotePopover />
+          {capturing || figure ? (
+            <FigureCaptureControls
+              selected={figure !== null}
+              onCancel={cancelCapture}
+              onOutside={capturing ? undefined : clearCapture}
+              onSave={saveFigure}
+            />
+          ) : (
+            <SelectionNotePopover />
+          )}
           <DefineCard />
         </main>
       </div>
@@ -81,7 +148,13 @@ export function ReaderView() {
   );
 }
 
-function ReaderToolbar() {
+function ReaderToolbar({
+  capturing,
+  onCapture,
+}: {
+  capturing: boolean;
+  onCapture(trigger: HTMLButtonElement): void;
+}) {
   const doc = useReaderStore((s) => s.doc);
   const docId = useReaderStore((s) => s.docId);
   const sidebarOpen = useReaderStore((s) => s.sidebarOpen);
@@ -151,6 +224,16 @@ function ReaderToolbar() {
         <AppearanceMenu />
         <button
           type="button"
+          className="btn btn--ghost btn--icon tooltip tooltip--below reader__capture"
+          data-tooltip="Capture figure"
+          aria-label="Capture figure"
+          aria-pressed={capturing}
+          onClick={(event) => onCapture(event.currentTarget)}
+        >
+          <Crop aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           className="btn btn--sm reader__review-btn tooltip tooltip--below"
           data-tooltip={withShortcut('Review all notes', 'review')}
           aria-label={`Review notes (${noteCount})`}
@@ -161,7 +244,7 @@ function ReaderToolbar() {
           <span>Review notes</span>
           {noteCount > 0 && <span className="reader__count">{noteCount}</span>}
         </button>
-        <ToolbarMore noteCount={noteCount} onReview={openReview} />
+        <ToolbarMore noteCount={noteCount} onReview={openReview} onCapture={onCapture} />
       </div>
       {chapterProgress && <ChapterProgress />}
     </header>

@@ -37,7 +37,9 @@ function searchableText(note: MarginNote): string {
   let text = searchableCache.get(note);
   if (text === undefined) {
     const noteText = plainNoteText(note.text);
-    text = foldText(note.quote ? `${noteText}\n${note.quote}` : noteText);
+    text = foldText(
+      [noteText, note.quote, note.figure ? 'Saved figure' : undefined].filter(Boolean).join('\n'),
+    );
     searchableCache.set(note, text);
   }
   return text;

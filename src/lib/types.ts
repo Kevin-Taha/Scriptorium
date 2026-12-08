@@ -91,17 +91,21 @@ export interface MarginNote {
   color: NoteColor;
   /** The highlight this note was written for, if any. Deleting the highlight clears the link. */
   highlightId?: string;
+  /** The saved figure's bounds on this page, if any. */
+  figure?: PageRect;
   createdAt: number;
   updatedAt: number;
 }
 
 /** A rectangle as fractions (0..1) of the page box, so it survives every zoom level. */
-export interface HighlightRect {
+export interface PageRect {
   x: number;
   y: number;
   w: number;
   h: number;
 }
+
+export type HighlightRect = PageRect;
 
 /** Coloured emphasis over a passage of text, drawn as one rectangle per line. */
 export interface Highlight {

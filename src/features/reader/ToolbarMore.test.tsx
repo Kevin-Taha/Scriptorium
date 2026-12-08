@@ -18,7 +18,7 @@ describe('ToolbarMore', () => {
       forward: [{ page: 4, offset: 0 }],
     });
     const onReview = vi.fn();
-    render(<ToolbarMore noteCount={3} onReview={onReview} />);
+    render(<ToolbarMore noteCount={3} onReview={onReview} onCapture={() => {}} />);
 
     const trigger = screen.getByRole('button', { name: 'More' });
     fireEvent.click(trigger);
@@ -39,7 +39,7 @@ describe('ToolbarMore', () => {
   it('stays open when blur drops focus to null (Safari button tap), and closes when focus moves elsewhere', () => {
     render(
       <>
-        <ToolbarMore noteCount={0} onReview={() => {}} />
+        <ToolbarMore noteCount={0} onReview={() => {}} onCapture={() => {}} />
         <button type="button">Outside</button>
       </>,
     );
@@ -64,7 +64,7 @@ describe('ToolbarMore', () => {
     try {
       render(
         <>
-          <ToolbarMore noteCount={0} onReview={() => {}} />
+          <ToolbarMore noteCount={0} onReview={() => {}} onCapture={() => {}} />
           <button type="button">Viewport</button>
         </>,
       );
@@ -101,7 +101,7 @@ describe('ToolbarMore', () => {
     try {
       render(
         <>
-          <ToolbarMore noteCount={0} onReview={() => {}} />
+          <ToolbarMore noteCount={0} onReview={() => {}} onCapture={() => {}} />
           <div className="reader__viewport" tabIndex={-1} />
         </>,
       );

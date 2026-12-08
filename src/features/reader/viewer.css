@@ -63,6 +63,23 @@
   pointer-events: none;
 }
 
+.page-sheet__figures {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.page-sheet__figure {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+
+.page-sheet__figure:hover {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
 .page-sheet__link {
   position: absolute;
   pointer-events: auto;
@@ -122,6 +139,15 @@
   transform-origin: 0 0;
   caret-color: CanvasText;
   color-scheme: only light;
+}
+
+/* Figure targets sit under the text layer: blank areas can be clicked, but labels are selectable. */
+.page-sheet:has(.page-sheet__figure) .page-sheet__text-layer:not(.selecting) {
+  pointer-events: none;
+}
+
+.page-sheet__text-layer span[role='presentation'] {
+  pointer-events: auto;
 }
 
 .page-sheet__text-layer :is(span, br) {

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, MoreHorizontal, NotebookText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Crop, MoreHorizontal, NotebookText } from 'lucide-react';
 import { ariaKeyShortcuts } from '../commands/keys';
 import { useHistoryStore } from '../navigation/historyStore';
 import { formatPageRef } from '../navigation/pageLabels';
@@ -11,7 +11,15 @@ const PHONE_QUERY = '(max-width: 600px)';
  * The toolbar's overflow on phones, where Back, Forward and Review notes have no room beside
  * Go to, the page field and Appearance. reader.css shows it only there.
  */
-export function ToolbarMore({ noteCount, onReview }: { noteCount: number; onReview(): void }) {
+export function ToolbarMore({
+  noteCount,
+  onReview,
+  onCapture,
+}: {
+  noteCount: number;
+  onReview(): void;
+  onCapture(trigger: HTMLButtonElement): void;
+}) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -99,6 +107,18 @@ export function ToolbarMore({ noteCount, onReview }: { noteCount: number; onRevi
             <span className="reader__more-label">
               {forward ? `Forward to ${formatPageRef(labels, forward.page)}` : 'Forward'}
             </span>
+          </button>
+          <button
+            type="button"
+            className="reader__more-item"
+            onClick={() =>
+              choose(() => {
+                if (buttonRef.current) onCapture(buttonRef.current);
+              })
+            }
+          >
+            <Crop aria-hidden="true" />
+            <span className="reader__more-label">Capture figure</span>
           </button>
           <button
             type="button"

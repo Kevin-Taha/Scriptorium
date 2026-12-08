@@ -149,5 +149,9 @@ const colorOf = (item: AnnotationItem) => (item.kind === 'note' ? item.note : it
 function textOf(item: MapItem): string {
   if (item.kind === 'bookmark') return item.bookmark.label || 'Bookmark';
   if (item.kind === 'highlight') return item.highlight.text;
-  return plainNoteText(item.note.text).trim() || item.note.quote || 'Empty note';
+  return (
+    plainNoteText(item.note.text).trim() ||
+    item.note.quote ||
+    (item.note.figure ? 'Saved figure' : 'Empty note')
+  );
 }

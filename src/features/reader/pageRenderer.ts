@@ -2,7 +2,8 @@ import { TextLayer, type PageViewport, type RenderTask } from 'pdfjs-dist';
 import { pageCanvasContext } from '@/lib/pdf/canvas';
 import { resolveDestination } from '@/lib/pdf/outline';
 import type { PDFDocumentProxy, PDFPageProxy } from '@/lib/pdf/pdfjs';
-import type { ReadingLocation } from '@/lib/types';
+import type { PageRect, ReadingLocation } from '@/lib/types';
+import { detectPageFigures } from './pageFigures';
 import type { PageRange } from './viewerLayout';
 import { registerTextLayer, unregisterTextLayer } from './textSelection';
 
@@ -21,7 +22,10 @@ export interface PageElements {
   sheet: HTMLElement;
   textLayer: HTMLElement;
   links: HTMLElement;
+  figures: HTMLElement;
 }
+
+export type FigureClickHandler = (page: number, rect: PageRect, trigger: HTMLButtonElement) => void;
 
 interface Job {
   cancelled: boolean;
@@ -39,6 +43,7 @@ interface PageSlot {
   textScale: number;
   textDone: boolean;
   linksDone: boolean;
+  figuresDone: boolean;
   failed: boolean;
   job: Job | null;
 }
@@ -77,6 +82,7 @@ export class PageRenderer {
   private lastBlankLanding = -Infinity;
   private running = 0;
   private onNavigate: ((target: ReadingLocation) => void) | null = null;
+  private onFigureClick: FigureClickHandler | null = null;
 
   constructor(
     private readonly pdf: PDFDocumentProxy,
@@ -85,6 +91,10 @@ export class PageRenderer {
 
   setLinkHandler(handler: ((target: ReadingLocation) => void) | null): void {
     this.onNavigate = handler;
+  }
+
+  setFigureHandler(handler: FigureClickHandler | null): void {
+    this.onFigureClick = handler;
   }
 
   attach(page: number, els: PageElements): void {
@@ -100,6 +110,7 @@ export class PageRenderer {
       textScale: 0,
       textDone: false,
       linksDone: false,
+      figuresDone: false,
       failed: false,
       job: null,
     });
@@ -231,6 +242,7 @@ export class PageRenderer {
       }
       if (job.cancelled) return;
       if (!slot.linksDone) await this.renderLinks(slot, page, job);
+      if (!job.cancelled && !slot.figuresDone) this.renderFigures(slot, page);
     } catch (error) {
       if (job.cancelled || isCancellation(error)) return;
       slot.failed = true;
@@ -252,10 +264,12 @@ export class PageRenderer {
     canvas.setAttribute('aria-hidden', 'true');
     canvas.width = Math.max(1, Math.floor(cssWidth * ratio));
     canvas.height = Math.max(1, Math.floor(cssHeight * ratio));
+    // Keep the alpha context; PDF.js needs the canvas itself to record image positions.
+    pageCanvasContext(canvas);
     const task = page.render({
-      canvas: null,
-      canvasContext: pageCanvasContext(canvas),
+      canvas,
       viewport,
+      recordImages: true,
       transform: [canvas.width / viewport.width, 0, 0, canvas.height / viewport.height, 0, 0],
     });
     job.renderTask = task;
@@ -326,6 +340,33 @@ export class PageRenderer {
     }
     slot.els.links.replaceChildren(fragment);
     slot.linksDone = true;
+  }
+
+  private renderFigures(slot: PageSlot, page: PDFPageProxy): void {
+    slot.figuresDone = true;
+    if (!this.onFigureClick || !slot.canvas) return;
+    // Figure detection is optional; a problem must not stop page rendering or text selection.
+    try {
+      const figures = detectPageFigures(slot.canvas, slot.els.textLayer, page.imageCoordinates);
+      const fragment = document.createDocumentFragment();
+      for (const { rect, label } of figures) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'page-sheet__figure';
+        button.setAttribute('aria-label', label);
+        Object.assign(button.style, {
+          left: percent(rect.x),
+          top: percent(rect.y),
+          width: percent(rect.w),
+          height: percent(rect.h),
+        });
+        button.addEventListener('click', () => this.onFigureClick?.(slot.page, rect, button));
+        fragment.append(button);
+      }
+      slot.els.figures.replaceChildren(fragment);
+    } catch (error) {
+      console.warn(`Could not detect figures on page ${slot.page}`, error);
+    }
   }
 
   private createLink(
@@ -422,7 +463,9 @@ export class PageRenderer {
     unregisterTextLayer(slot.els.textLayer);
     slot.els.textLayer.replaceChildren();
     slot.els.links.replaceChildren();
+    slot.els.figures.replaceChildren();
     slot.linksDone = false;
+    slot.figuresDone = false;
     slot.failed = false;
     if (hadContent) slot.proxy?.cleanup();
     slot.proxy = null;

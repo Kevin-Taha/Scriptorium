@@ -201,7 +201,7 @@ export function buildCandidates(): Candidate[] {
     add({
       id: `note-${note.id}`,
       group: 'Notes & highlights',
-      title: text || note.quote || 'Empty note',
+      title: text || note.quote || (note.figure ? 'Saved figure' : 'Empty note'),
       detail: `${formatPageRef(reader.pageLabels, note.page)}${text && note.quote ? ` · ${note.quote}` : ''}`,
       icon: 'note',
       run: () => jumpToNote(note),

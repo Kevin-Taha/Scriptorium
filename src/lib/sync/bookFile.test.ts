@@ -13,6 +13,17 @@ describe('book files', () => {
       {
         notes: [
           { id: 'n1', docId: ID, page: 3, y: 0.4, text: 'Hi', color: 'sage', createdAt: 1, updatedAt: 2 },
+          {
+            id: 'n2',
+            docId: ID,
+            page: 3,
+            y: 0.1,
+            text: '',
+            figure: { x: 0.2, y: 0.1, w: 0.8, h: 0.4 },
+            color: 'sage',
+            createdAt: 1,
+            updatedAt: 2,
+          },
         ],
         highlights: [
           {
@@ -77,10 +88,36 @@ describe('book files', () => {
         progress: { location: { page: 'two' }, zoom: {}, updatedAt: 1 },
       },
     });
+
     expect(parsed?.data.notes.map((n) => n.id)).toEqual(['ok']);
     expect(parsed?.data.highlights).toEqual([]);
     expect(parsed?.data.tombstones).toEqual([]);
     expect(parsed?.data.progress).toBeUndefined();
+  });
+
+  it('keeps the annotation text when its figure goes outside the page', () => {
+    const parsed = parseBookFile({
+      format: BOOK_FILE_FORMAT,
+      version: 1,
+      book,
+      device,
+      data: {
+        notes: [
+          {
+            id: 'n1',
+            page: 3,
+            y: 0.1,
+            text: 'Hi',
+            color: 'sage',
+            createdAt: 1,
+            updatedAt: 2,
+            figure: { x: 0.8, y: 0.1, w: 0.4, h: 0.4 },
+          },
+        ],
+      },
+    });
+    expect(parsed?.data.notes[0]).toMatchObject({ text: 'Hi' });
+    expect(parsed?.data.notes[0].figure).toBeUndefined();
   });
 
   it('rejects other formats, newer versions and invalid book ids', () => {

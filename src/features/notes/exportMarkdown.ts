@@ -17,9 +17,9 @@ export interface MarkdownExportInput {
 
 const MAX_FILE_STEM_LENGTH = 100;
 
-/** A note is worth exporting when it carries either a comment or a captured quote. */
+/** A note is worth exporting when it carries a comment, a quote, or a saved figure. */
 export function isExportable(note: MarginNote): boolean {
-  return note.text.trim() !== '' || (note.quote?.trim() ?? '') !== '';
+  return Boolean(note.figure) || note.text.trim() !== '' || (note.quote?.trim() ?? '') !== '';
 }
 
 export function exportableNotes(notes: MarginNote[]): MarginNote[] {
@@ -93,6 +93,7 @@ function formatExportDate(value: Date | number): string {
 
 function renderNote(note: MarginNote): string {
   const parts: string[] = [];
+  if (note.figure) parts.push('_Saved figure_');
   if (note.quote?.trim()) parts.push(toBlockquote(note.quote));
   const text = normalizeLineEndings(note.text).trim();
   if (text) parts.push(noteMarkdown(text));
@@ -117,8 +118,8 @@ function renderItem(item: AnnotationItem): string {
  * Renders notes and highlights as a Markdown document: one section per page
  * (ascending), top to bottom. A note's quote becomes a blockquote followed by
  * its text; a highlight is a blockquote followed by `_(highlight, colour)_`,
- * with the note written for it underneath. Notes with neither text nor quote
- * are skipped.
+ * with the note written for it underneath. A saved figure is indicated by a
+ * label rather than embedded; notes without text, a quote, or a figure are skipped.
  */
 export function notesToMarkdown({
   title,
