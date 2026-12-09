@@ -38,6 +38,26 @@ test('a vector figure can be selected from the page without entering capture mod
   await expect(page.getByRole('textbox', { name: 'Note text, page 7' })).toBeFocused();
 });
 
+test('switching to manual capture clears the detected figure and disables figure targets', async ({
+  page,
+}) => {
+  await importFixture(page);
+  await goToPage(page, 7);
+  const target = page.getByRole('button', { name: 'Figure 1.1', exact: true });
+  const capture = page.getByRole('button', { name: 'Capture figure' });
+  await target.press('Enter');
+  await expect(page.getByRole('button', { name: 'Save figure' })).toBeVisible();
+
+  await capture.press('Enter');
+  await expect(page.getByText('Drag around a figure')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save figure' })).toHaveCount(0);
+  await expect(target).toHaveCount(0);
+
+  await page.keyboard.press('Escape');
+  await expect(capture).toBeFocused();
+  await expect(target).toBeVisible();
+});
+
 test('an embedded image is clickable without a caption but a page scan is not', async ({ page }) => {
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
