@@ -23,9 +23,6 @@ export function NowReading({
     <div className="now-reading">
       <BookCover doc={doc} className="now-reading__cover" />
       <div className="now-reading__body">
-        <p className="now-reading__eyebrow">
-          Continue reading <span>{formatOpened(doc.lastOpenedAt)}</span>
-        </p>
         <h3 className="now-reading__title">{doc.title}</h3>
         {chapter && (
           <p className="now-reading__where">{section ? `${chapter.title} / ${section}` : chapter.title}</p>
@@ -42,6 +39,7 @@ export function NowReading({
           ))}
         </div>
         <p className="now-reading__stats">{stats.filter(Boolean).join(' · ')}</p>
+        <p className="now-reading__opened">{formatOpened(doc.lastOpenedAt)}</p>
       </div>
       <button type="button" className="btn btn--primary" onClick={onContinue}>
         Continue reading

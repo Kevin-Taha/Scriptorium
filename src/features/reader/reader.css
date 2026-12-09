@@ -19,18 +19,33 @@
   align-items: center;
   gap: var(--space-3);
   padding: 0 var(--space-3);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-app);
 }
 
+/* Each group floats on the desk as its own island of controls. */
 .reader__toolbar-group {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
   min-width: 0;
 }
 
+.reader__toolbar-group > * {
+  flex: none;
+}
+
+.reader__toolbar-group--start,
 .reader__toolbar-group--end {
+  justify-self: start;
+  height: 40px;
+  padding: 0 3px;
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-float);
+}
+
+.reader__toolbar-group--end {
+  justify-self: end;
   justify-content: flex-end;
 }
 
@@ -47,17 +62,18 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  height: 32px;
-  padding: 0 6px 0 var(--space-3);
+  height: 40px;
+  padding: 0 var(--space-2) 0 var(--space-4);
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-  background: var(--color-hover);
-  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-float);
   transition: var(--transition-colors);
 }
 
 .reader__heading:hover {
-  background: var(--color-pressed);
+  background: color-mix(in srgb, var(--color-surface-raised), var(--color-text) 4%);
 }
 
 .reader__heading-icon {
@@ -87,6 +103,9 @@
   flex: 0 10 auto;
   min-width: 0;
   overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-base);
+  font-style: italic;
   color: var(--color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -107,8 +126,12 @@
 }
 
 .reader__review-btn {
+  --btn-height: 34px;
   gap: var(--space-2);
-  margin-left: var(--space-1);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  background: transparent;
 }
 
 .reader__count {
@@ -120,8 +143,8 @@
   font-weight: var(--font-weight-semibold);
   line-height: 18px;
   text-align: center;
-  color: var(--color-on-accent);
-  background: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-accent-subtle);
   border-radius: var(--radius-full);
 }
 
@@ -229,13 +252,16 @@
   flex: 0 0 var(--sidebar-width);
   width: var(--sidebar-width);
   min-height: 0;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border-subtle);
+  margin: var(--space-2) 0 var(--space-3) var(--space-3);
+  overflow: hidden;
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
   animation: sidebar-in var(--duration-base) var(--ease-out);
 }
 
 .sidebar__tabs {
-  margin: var(--space-3);
+  margin: var(--space-2) var(--space-3) var(--space-2);
 }
 
 /* The search tab is a compact icon so the three text tabs keep their room. */
@@ -270,6 +296,7 @@
     bottom: 0;
     left: 0;
     z-index: var(--z-sidebar);
+    max-width: calc(100% - 2 * var(--space-3));
     box-shadow: var(--shadow-lg);
   }
 }
@@ -301,7 +328,8 @@
     padding: 0;
     color: var(--color-text-secondary);
     background: transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
+    box-shadow: none;
   }
   .reader__heading:hover {
     color: var(--color-text);

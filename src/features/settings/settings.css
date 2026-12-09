@@ -37,9 +37,9 @@
   flex: 0 0 40px;
   place-items: center;
   height: 40px;
-  color: var(--color-accent);
-  background: var(--color-accent-subtle);
-  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  background: var(--color-hover);
+  border-radius: var(--radius-full);
 }
 .storage-dialog__icon .lucide {
   width: 20px;
@@ -234,10 +234,8 @@
   margin-top: var(--space-4);
 }
 .storage-devices__label {
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 .storage-devices li {

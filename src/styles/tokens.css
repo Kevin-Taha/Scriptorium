@@ -14,31 +14,37 @@
   color-scheme: light;
 
   /* ---- Surfaces (light: warm paper) -------------------------------------- */
-  --color-bg-app: #f4efe6;
-  --color-surface: #faf7f1;
-  --color-surface-raised: #fffdf9;
-  --color-surface-sunken: #ebe4d6;
-  --color-hover: rgb(60 44 22 / 0.06);
-  --color-pressed: rgb(60 44 22 / 0.11);
-  --color-margin-bg: #efe9dd;
+  --color-bg-app: #ece8df;
+  --color-surface: #f8f6f1;
+  --color-surface-raised: #fffefb;
+  --color-surface-sunken: #e3ded3;
+  --color-hover: rgb(31 29 26 / 0.05);
+  --color-pressed: rgb(31 29 26 / 0.09);
+  --color-margin-bg: #e8e3d9;
 
   /* ---- Text -------------------------------------------------------------- */
-  --color-text: #2a2622;
-  --color-text-secondary: #575046;
-  --color-text-muted: #6a6155;
-  --color-text-inverse: #fbf8f2;
+  --color-text: #1f1d1a;
+  --color-text-secondary: #4f4a42;
+  --color-text-muted: #645d53;
+  --color-text-inverse: #fbf9f4;
 
   /* ---- Borders ----------------------------------------------------------- */
-  --color-border-subtle: #e8e1d2;
-  --color-border: #dcd3c1;
-  --color-border-control: #877d6d; /* ≥3:1: inputs, checkboxes, other boundaries */
+  --color-border-subtle: #e2ddd2;
+  --color-border: #d4cdbf;
+  --color-border-control: #827a6c; /* ≥3:1: inputs, checkboxes, other boundaries */
+
+  /* ---- Ink: primary actions and pressed states ---------------------------
+     Ink does the work; the rubric accent below marks the reader's place. */
+  --color-ink: #1f1d1a;
+  --color-ink-hover: #3b3630;
+  --color-on-ink: #fbf9f4;
 
   /* ---- Accent: rubric oxblood -------------------------------------------- */
-  --color-accent: #962d22;
-  --color-accent-hover: #7a2219;
-  --color-accent-subtle: #f3e0d9;
+  --color-accent: #a22f1f;
+  --color-accent-hover: #84251a;
+  --color-accent-subtle: #f3e1da;
   --color-on-accent: #fffaf4;
-  --color-bookmark: #962d22;
+  --color-bookmark: #a22f1f;
   --color-focus-ring: #2a5f99;
   --color-selection: #f0cdc2;
   --color-selection-page: rgb(154 52 38 / 0.28);
@@ -49,8 +55,8 @@
   --color-on-danger: #fffaf9;
 
   /* ---- Floating chrome (return pill, tooltips, toasts) ------------------- */
-  --color-float-bg: #2a2622;
-  --color-float-text: #fbf8f2;
+  --color-float-bg: #1f1d1a;
+  --color-float-text: #fbf9f4;
   --color-float-accent: #f0a898;
   --color-float-border: rgb(255 255 255 / 0.08);
   --color-scrim: rgb(42 34 24 / 0.38);
@@ -87,7 +93,7 @@
   --note-lavender-dot: #7b65c2;
 
   /* ---- Shadows ----------------------------------------------------------- */
-  --shadow-rgb: 52 40 24;
+  --shadow-rgb: 60 46 28;
   --shadow-k: 1;
   --shadow-sm:
     0 1px 2px rgb(var(--shadow-rgb) / calc(0.08 * var(--shadow-k))),
@@ -98,6 +104,11 @@
   --shadow-lg:
     0 4px 8px rgb(var(--shadow-rgb) / calc(0.06 * var(--shadow-k))),
     0 16px 40px rgb(var(--shadow-rgb) / calc(0.16 * var(--shadow-k)));
+  /* Floating chrome: toolbar islands, the sidebar panel, popovers. */
+  --shadow-float:
+    0 1px 1px rgb(var(--shadow-rgb) / calc(0.05 * var(--shadow-k))),
+    0 4px 10px rgb(var(--shadow-rgb) / calc(0.06 * var(--shadow-k))),
+    0 14px 32px rgb(var(--shadow-rgb) / calc(0.07 * var(--shadow-k)));
   --shadow-sheet:
     0 1px 2px rgb(var(--shadow-rgb) / calc(0.07 * var(--shadow-k))),
     0 6px 14px rgb(var(--shadow-rgb) / calc(0.07 * var(--shadow-k))),
@@ -115,14 +126,16 @@
 
   /* ---- Radius ------------------------------------------------------------ */
   --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
   --radius-full: 9999px;
 
   /* ---- Typography -------------------------------------------------------- */
-  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-ui:
+    'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
   --font-serif:
     'Source Serif 4 Variable', 'Source Serif 4', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
@@ -173,7 +186,7 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1); /* settles without overshoot */
   --transition-colors:
     color var(--duration-fast) var(--ease-standard),
     background-color var(--duration-fast) var(--ease-standard),
@@ -213,6 +226,10 @@
   --color-border-subtle: #dccdab;
   --color-border: #d0bf9b;
   --color-border-control: #7d694a;
+
+  --color-ink: #33281b;
+  --color-ink-hover: #4b3c29;
+  --color-on-ink: #f7eed9;
 
   --color-accent: #8a2a1c;
   --color-accent-hover: #701f13;
@@ -262,10 +279,10 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --color-bg-app: #1d1c1a;
-  --color-surface: #252321;
-  --color-surface-raised: #2e2c29;
-  --color-surface-sunken: #171615;
+  --color-bg-app: #181715;
+  --color-surface: #211f1c;
+  --color-surface-raised: #2b2825;
+  --color-surface-sunken: #141312;
   --color-hover: rgb(255 244 228 / 0.06);
   --color-pressed: rgb(255 244 228 / 0.11);
   --color-margin-bg: #262421;
@@ -278,6 +295,10 @@
   --color-border-subtle: #2b2926;
   --color-border: #373430;
   --color-border-control: #7f776a;
+
+  --color-ink: #efe9de;
+  --color-ink-hover: #ffffff;
+  --color-on-ink: #1a1816;
 
   --color-accent: #ee9884;
   --color-accent-hover: #f7b3a2;

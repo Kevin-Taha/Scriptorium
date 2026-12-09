@@ -304,11 +304,6 @@ export function LibraryView() {
       <header className={`library__header ${folderLinked ? 'library__header--with-status' : ''}`}>
         <div>
           <h1>Library</h1>
-          {entries && (
-            <p className="library__summary">
-              {entries.length} {entries.length === 1 ? 'book' : 'books'}
-            </p>
-          )}
         </div>
         <button
           type="button"

@@ -174,12 +174,12 @@ input[type='checkbox'][role='switch']::after {
 }
 
 input[type='checkbox'][role='switch']:checked {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-ink);
+  border-color: var(--color-ink);
 }
 
 input[type='checkbox'][role='switch']:checked::after {
-  background: var(--color-on-accent);
+  background: var(--color-on-ink);
   transform: translateX(14px);
 }
 
