@@ -80,6 +80,10 @@
   box-shadow: 0 0 0 2px var(--color-accent);
 }
 
+[data-capturing-figure] .page-sheet__figures {
+  display: none;
+}
+
 .page-sheet__link {
   position: absolute;
   pointer-events: auto;
@@ -142,7 +146,9 @@
 }
 
 /* Figure targets sit under the text layer: blank areas can be clicked, but labels are selectable. */
-.page-sheet:has(.page-sheet__figure) .page-sheet__text-layer:not(.selecting) {
+.reader:not([data-capturing-figure])
+  .page-sheet:has(.page-sheet__figure)
+  .page-sheet__text-layer:not(.selecting) {
   pointer-events: none;
 }
 

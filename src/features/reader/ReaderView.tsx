@@ -69,6 +69,7 @@ export function ReaderView() {
     captureTrigger.current = trigger;
     closeSidebarIfOverlay();
     window.getSelection()?.removeAllRanges();
+    setFigure(null);
     setCapturing(true);
   };
   const clearCapture = useCallback(() => {
@@ -113,7 +114,11 @@ export function ReaderView() {
   );
 
   return (
-    <div className={`reader${inverted ? ' invert-pages' : ''}`} data-sidebar-open={sidebarOpen}>
+    <div
+      className={`reader${inverted ? ' invert-pages' : ''}`}
+      data-sidebar-open={sidebarOpen}
+      data-capturing-figure={capturing || undefined}
+    >
       <ReaderToolbar capturing={capturing} onCapture={capturing ? cancelCapture : startCapture} />
       <div className="reader__body">
         {sidebarOpen && <ReaderSidebar />}
