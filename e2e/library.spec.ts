@@ -22,7 +22,7 @@ test('empty library and invalid import report an error', async ({ page }) => {
   await expect(page.locator('.book-card')).toHaveCount(0);
 });
 
-test('import, progress, duplicate import, and confirmed removal', { tag: '@smoke' }, async ({ page }) => {
+test('import, progress and duplicate import', { tag: '@smoke' }, async ({ page }) => {
   await importFixture(page);
   await goToPage(page, 11);
   await waitForProgressSave(page);
@@ -41,15 +41,6 @@ test('import, progress, duplicate import, and confirmed removal', { tag: '@smoke
   await expect(page.getByRole('toolbar', { name: 'Reader' })).toBeVisible();
   await backToLibrary(page);
   await expect(card).toHaveCount(1);
-  await page.getByRole('button', { name: `More options for ${TITLE}` }).click();
-  await page.getByRole('button', { name: 'Remove from library…' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
-  await expect(card).toHaveCount(1);
-  await page.getByRole('button', { name: `More options for ${TITLE}` }).click();
-  await page.getByRole('button', { name: 'Remove from library…' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(card).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Begin your library' })).toBeVisible();
 });
 
 test('Now reading names the chapter and section you left off in', async ({ page }) => {

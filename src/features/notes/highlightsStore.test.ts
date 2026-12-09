@@ -113,7 +113,9 @@ describe('highlightsStore', () => {
     useHighlightsStore.getState().deleteHighlight(created.id);
 
     expect(useHighlightsStore.getState().highlights).toEqual([]);
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    // A write still pending would land now rather than after the debounce.
+    flushHighlights();
+    await settle();
     expect(await listHighlights(DOC)).toEqual([]);
   });
 

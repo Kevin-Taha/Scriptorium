@@ -71,6 +71,16 @@ test('returning to another position on the same offered page keeps the next Retu
     )
     .toBeGreaterThan(300);
   await goToPage(page, 1);
+  const pageOneOffset = () =>
+    page.locator('.page-sheet[data-page="1"]').evaluate((sheet) => {
+      const viewport = sheet.closest('.reader__viewport')!;
+      return (
+        (viewport.getBoundingClientRect().top - sheet.getBoundingClientRect().top) /
+        sheet.getBoundingClientRect().height
+      );
+    });
+  // A short jump scrolls smoothly; let it land before scrolling away from it.
+  await expect.poll(pageOneOffset).toBeLessThan(0.01);
   await page.locator('.page-sheet[data-page="1"]').evaluate((sheet) => {
     const viewport = sheet.closest('.reader__viewport')!;
     viewport.scrollTop +=
@@ -78,17 +88,7 @@ test('returning to another position on the same offered page keeps the next Retu
       viewport.getBoundingClientRect().top +
       sheet.getBoundingClientRect().height * 0.6;
   });
-  await expect
-    .poll(() =>
-      page.locator('.page-sheet[data-page="1"]').evaluate((sheet) => {
-        const viewport = sheet.closest('.reader__viewport')!;
-        return (
-          (viewport.getBoundingClientRect().top - sheet.getBoundingClientRect().top) /
-          sheet.getBoundingClientRect().height
-        );
-      }),
-    )
-    .toBeGreaterThan(0.5);
+  await expect.poll(pageOneOffset).toBeGreaterThan(0.5);
   await goToPage(page, 2);
   await page.getByRole('button', { name: 'Return to p. 1' }).click();
   await expect(page.locator('#page-field')).toHaveValue('1');

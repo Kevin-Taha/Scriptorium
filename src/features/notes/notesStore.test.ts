@@ -120,7 +120,9 @@ describe('notesStore', () => {
 
     expect(useNotesStore.getState().notes).toHaveLength(0);
     expect(useNotesStore.getState().editingId).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    // A write still pending would land now rather than after the debounce.
+    flushNotes();
+    await settle();
     expect(await listNotes(DOC)).toHaveLength(0);
   });
 
