@@ -130,7 +130,8 @@ function NotesPanelItem({ item }: { item: AnnotationItem }) {
   const { note } = item;
   const text = plainNoteText(note.text).trim();
   const excerpt = text || note.quote;
-  const modifier = text ? '' : note.quote ? ' notes-panel__excerpt--quote' : ' notes-panel__excerpt--empty';
+  const modifier =
+    text || note.figure ? '' : note.quote ? ' notes-panel__excerpt--quote' : ' notes-panel__excerpt--empty';
 
   return (
     <button
@@ -142,8 +143,8 @@ function NotesPanelItem({ item }: { item: AnnotationItem }) {
     >
       <span className="notes-panel__dot" aria-hidden="true" />
       <span className={`notes-panel__excerpt${modifier}`}>
-        <span className="visually-hidden">{NOTE_COLOR_LABELS[note.color]} note: </span>
-        {excerpt || 'Empty note'}
+        <span className="visually-hidden">{`${NOTE_COLOR_LABELS[note.color]} ${note.figure ? 'figure' : 'note'}: `}</span>
+        {excerpt || (note.figure ? 'Saved figure' : 'Empty note')}
       </span>
     </button>
   );

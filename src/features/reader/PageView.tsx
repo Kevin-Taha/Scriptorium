@@ -35,12 +35,14 @@ export const PageView = memo(function PageView({
   const sheetRef = useRef<HTMLDivElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
   const linksRef = useRef<HTMLDivElement>(null);
+  const figuresRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     renderer.attach(page, {
       sheet: sheetRef.current!,
       textLayer: textLayerRef.current!,
       links: linksRef.current!,
+      figures: figuresRef.current!,
     });
     return () => renderer.detach(page);
   }, [renderer, page]);
@@ -62,6 +64,7 @@ export const PageView = memo(function PageView({
         style={{ width, height, '--scale-factor': scale } as CSSProperties}
       >
         <div ref={textLayerRef} className="textLayer page-sheet__text-layer" />
+        <div ref={figuresRef} className="page-sheet__figures" />
         <div ref={linksRef} className="page-sheet__links" />
         <div className="page-sheet__overlay">{renderPageOverlay?.(page, size)}</div>
       </div>

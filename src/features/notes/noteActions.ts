@@ -4,9 +4,9 @@ import { useNotesStore } from './notesStore';
 
 /** Deletes a note and offers a toast that brings it back where it was. */
 export function deleteNoteWithUndo(note: MarginNote): void {
-  const { deleteNote, addNote, setEditing } = useNotesStore.getState();
+  const { deleteNote, addNote } = useNotesStore.getState();
   deleteNote(note.id);
-  showToast('Note deleted', {
+  showToast(note.figure ? 'Figure removed' : 'Note deleted', {
     action: {
       label: 'Undo',
       onAction() {
@@ -19,14 +19,15 @@ export function deleteNoteWithUndo(note: MarginNote): void {
           color: note.color,
           text: note.text,
           highlightId: note.highlightId,
+          figure: note.figure,
+          edit: false,
         });
-        setEditing(null);
       },
     },
   });
 }
 
 /** True when a note carries nothing worth keeping. */
-export function isEmptyNote(note: Pick<MarginNote, 'text' | 'quote'>): boolean {
-  return !note.text.trim() && !note.quote;
+export function isEmptyNote(note: Pick<MarginNote, 'text' | 'quote' | 'figure'>): boolean {
+  return !note.text.trim() && !note.quote && !note.figure;
 }

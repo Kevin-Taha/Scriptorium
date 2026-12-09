@@ -27,6 +27,11 @@ Click beside a passage to write a note level with it, or select text and press <
 it. Highlight in one of five colours and attach a note to any highlight. Notes never overlap, take
 bold and italics, and save as you type.
 
+Click or tap an illustration, then choose **Save figure** or **Add note**. If the reader doesn't
+recognize the illustration, choose **Capture figure** in the toolbar (under **More** on phones)
+and drag around it. Saved figures and their notes show up in **Review notes**, where you can jump
+back to the original page.
+
 ## Review your notes
 
 <kbd>Shift</kbd>+<kbd>R</kbd> lays out every annotated page with its thumbnail, notes and highlights.

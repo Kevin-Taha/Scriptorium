@@ -1,10 +1,20 @@
-import type { PageSize } from '../reader/Viewer';
+import { figureBounds } from './FigureCapture';
+import { useNoteFocusStore } from './noteFocus';
+import { useNotesForPage } from './notesStore';
 
-/**
- * Anchor dots, leaders and tethers are drawn by `MarginColumn`, because their
- * geometry depends on how the margin stacks the cards. Nothing is layered over
- * the page sheet itself, so this overlay slot is intentionally empty.
- */
-export function PageNoteMarkers(_props: { page: number; size: PageSize }) {
-  return null;
+export function PageNoteMarkers({ page }: { page: number }) {
+  const notes = useNotesForPage(page);
+  const pulsingId = useNoteFocusStore((s) => s.pulsingId);
+  return notes.map(
+    (note) =>
+      note.figure && (
+        <span
+          key={note.id}
+          aria-hidden="true"
+          className={`page-figure${pulsingId === note.id ? ' is-pulsing' : ''}`}
+          data-note-color={note.color}
+          style={figureBounds(note.figure)}
+        />
+      ),
+  );
 }

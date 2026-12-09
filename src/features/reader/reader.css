@@ -283,6 +283,7 @@
     gap: var(--space-1);
   }
   .reader__history,
+  .reader__capture,
   .reader__review-btn,
   .reader__section,
   .reader__heading-key,

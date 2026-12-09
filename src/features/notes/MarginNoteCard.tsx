@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Image, Trash2 } from 'lucide-react';
 import type { MarginNote, NoteColor } from '@/lib/types';
 import { useHighlightUiStore } from './highlightUi';
 import { useHighlight } from './highlightsStore';
@@ -241,7 +241,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
         role="group"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: note cards are keyboard-focusable so their shortcuts work
         tabIndex={0}
-        aria-label={`Note on page ${note.page}${highlight ? `, on a ${NOTE_COLOR_LABELS[highlight.color].toLowerCase()} highlight` : ''}`}
+        aria-label={`${note.figure ? 'Figure' : 'Note'} on page ${note.page}${highlight ? `, on a ${NOTE_COLOR_LABELS[highlight.color].toLowerCase()} highlight` : ''}`}
         style={{ top }}
         onBlur={onBlur}
         onKeyDown={onCardKeyDown}
@@ -252,7 +252,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
       >
         {compact && (
           <span className="margin-note__preview">
-            {note.text ? <NoteText text={note.text} /> : note.quote}
+            {note.text ? <NoteText text={note.text} /> : (note.quote ?? (note.figure ? 'Figure' : null))}
           </span>
         )}
 
@@ -274,8 +274,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
               <button
                 type="button"
                 className="margin-note__action tooltip"
-                data-tooltip="Delete note"
-                aria-label="Delete note"
+                data-tooltip={note.figure ? 'Remove figure' : 'Delete note'}
+                aria-label={note.figure ? 'Remove figure' : 'Delete note'}
                 onClick={() => deleteNoteWithUndo(note)}
               >
                 <Trash2 />
@@ -286,6 +286,11 @@ export const MarginNoteCard = memo(function MarginNoteCard({
             </div>
           )}
 
+          {note.figure && (
+            <p className="figure-label">
+              <Image aria-hidden="true" /> Figure
+            </p>
+          )}
           {note.quote && (
             <blockquote
               className={`margin-note__quote${highlight ? ' is-linked' : ''}`}
@@ -309,8 +314,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
                 <button
                   type="button"
                   className="margin-note__action tooltip"
-                  data-tooltip="Delete note"
-                  aria-label="Delete note"
+                  data-tooltip={note.figure ? 'Remove figure' : 'Delete note'}
+                  aria-label={note.figure ? 'Remove figure' : 'Delete note'}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => deleteNoteWithUndo(note)}
                 >

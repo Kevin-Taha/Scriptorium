@@ -11,7 +11,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { AlignLeft, Plus } from 'lucide-react';
+import { AlignLeft, Image, Plus } from 'lucide-react';
 import type { MarginNote } from '@/lib/types';
 import { clamp } from '@/lib/util';
 import type { PageSize } from '../reader/Viewer';
@@ -213,7 +213,8 @@ interface RailMarkerProps {
 }
 
 function RailMarker({ note, top, anchor, open, pulsing, onToggle, children }: RailMarkerProps) {
-  const excerpt = plainNoteText(note.text).trim() || note.quote || 'Empty note';
+  const excerpt = plainNoteText(note.text).trim() || note.quote;
+  const label = note.figure ? 'Figure' : 'Note';
   const color = NOTE_COLOR_LABELS[note.color].toLowerCase();
   return (
     <>
@@ -230,11 +231,11 @@ function RailMarker({ note, top, anchor, open, pulsing, onToggle, children }: Ra
         data-note-color={note.color}
         data-rail-note={note.id}
         style={{ top: Math.round(top) }}
-        aria-label={`Note on page ${note.page}, ${color}: ${excerpt}`}
+        aria-label={`${label} on page ${note.page}, ${color}${excerpt ? `: ${excerpt}` : note.figure ? '' : ': Empty note'}`}
         aria-expanded={open}
         onClick={() => onToggle(note.id)}
       >
-        <AlignLeft aria-hidden="true" />
+        {note.figure ? <Image aria-hidden="true" /> : <AlignLeft aria-hidden="true" />}
       </button>
       {children}
     </>

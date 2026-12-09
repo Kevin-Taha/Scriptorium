@@ -9,6 +9,7 @@ import {
   type MarginNote,
   NOTE_COLORS,
   type NoteColor,
+  type PageRect,
   type ReadingState,
   type Tombstone,
   type ZoomMode,
@@ -85,6 +86,7 @@ function parseNote(v: Json, docId: DocId): MarginNote | null {
   if (!isString(v.id) || !isNumber(v.page) || !isNumber(v.y) || !isString(v.text) || !isColor(v.color))
     return null;
   if (!isNumber(v.createdAt) || !isNumber(v.updatedAt)) return null;
+  const figure = parseFigure(v.figure);
   return {
     id: v.id,
     docId,
@@ -94,6 +96,7 @@ function parseNote(v: Json, docId: DocId): MarginNote | null {
     quote: optionalString(v.quote),
     color: v.color,
     highlightId: optionalString(v.highlightId),
+    ...(figure && { figure }),
     createdAt: v.createdAt,
     updatedAt: v.updatedAt,
   };
@@ -103,6 +106,12 @@ function parseRect(v: Json): HighlightRect | null {
   return isNumber(v.x) && isNumber(v.y) && isNumber(v.w) && isNumber(v.h)
     ? { x: v.x, y: v.y, w: v.w, h: v.h }
     : null;
+}
+
+function parseFigure(value: unknown): PageRect | null {
+  const rect = isObject(value) ? parseRect(value) : null;
+  if (!rect || rect.x < 0 || rect.y < 0 || rect.w <= 0 || rect.h <= 0) return null;
+  return rect.x + rect.w <= 1 && rect.y + rect.h <= 1 ? rect : null;
 }
 
 function parseHighlight(v: Json, docId: DocId): Highlight | null {

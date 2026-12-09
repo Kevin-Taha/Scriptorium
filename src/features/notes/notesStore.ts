@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { nextStamp } from '@/lib/sync/clock';
 import { deleteNote as deleteNoteRecord, listNotes, putNote } from '@/lib/storage/repository';
 import { onBookDataMerged } from '@/lib/sync/apply';
-import type { DocId, MarginNote, NoteColor } from '@/lib/types';
+import type { DocId, MarginNote, NoteColor, PageRect } from '@/lib/types';
 import { clamp, createId } from '@/lib/util';
 import { reportSaveError } from '@/app/reportSaveError';
 import { useReaderStore } from '../reader/readerStore';
@@ -16,6 +16,8 @@ export interface NewNoteInput {
   color?: NoteColor;
   text?: string;
   highlightId?: string;
+  figure?: PageRect;
+  edit?: boolean;
 }
 
 export type NotePatch = Partial<Pick<MarginNote, 'text' | 'color' | 'y' | 'quote' | 'highlightId'>>;
@@ -86,7 +88,7 @@ export const useNotesStore = create<NotesState>()((set, get) => ({
     });
   },
 
-  addNote({ page, y, quote, color, text = '', highlightId }) {
+  addNote({ page, y, quote, color, text = '', highlightId, figure, edit = true }) {
     const { docId, lastColor } = get();
     if (!docId) throw new Error('No document is open.');
     const now = Date.now();
@@ -99,10 +101,11 @@ export const useNotesStore = create<NotesState>()((set, get) => ({
       quote: quote?.trim() || undefined,
       color: color ?? lastColor,
       highlightId,
+      ...(figure && { figure }),
       createdAt: now,
       updatedAt: now,
     };
-    set((s) => ({ notes: [...s.notes, note].sort(byPosition), editingId: note.id }));
+    set((s) => ({ notes: [...s.notes, note].sort(byPosition), editingId: edit ? note.id : s.editingId }));
     savePutNote(note);
     return note;
   },

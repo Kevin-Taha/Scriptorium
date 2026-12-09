@@ -1,6 +1,8 @@
 import { memo, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { ArrowUpRight, Trash2 } from 'lucide-react';
+import type { PDFDocumentProxy } from '@/lib/pdf/pdfjs';
 import type { Highlight, MarginNote } from '@/lib/types';
+import { FigurePreview } from './FigurePreview';
 import { deleteNoteWithUndo } from './noteActions';
 import { NOTE_COLOR_LABELS } from './noteColors';
 import { NoteSwatches } from './NoteSwatches';
@@ -12,6 +14,7 @@ import { MarkedText } from './ReviewText';
 import './highlights.css';
 
 interface ReviewNoteProps {
+  pdf: PDFDocumentProxy;
   note: MarginNote;
   /** The highlight the note was written for: its passage is shown as the quote, in the highlight's colour. */
   highlight?: Highlight;
@@ -25,6 +28,7 @@ interface ReviewNoteProps {
 
 /** One note in the review: click or press Enter to edit in place; edits save as you type. */
 export const ReviewNote = memo(function ReviewNote({
+  pdf,
   note,
   highlight,
   editing,
@@ -62,7 +66,8 @@ export const ReviewNote = memo(function ReviewNote({
   const classes = ['review-note', editing && 'is-editing', quote && 'review-note--quoted']
     .filter(Boolean)
     .join(' ');
-  const label = `${NOTE_COLOR_LABELS[note.color]} note on page ${note.page}${highlight ? ' (on a highlight)' : ''}`;
+  const subject = note.figure ? 'figure' : 'note';
+  const label = `${NOTE_COLOR_LABELS[note.color]} ${subject} on page ${note.page}${highlight ? ' (on a highlight)' : ''}`;
 
   return (
     <div
@@ -84,6 +89,7 @@ export const ReviewNote = memo(function ReviewNote({
     >
       <span className="review-note__dot" aria-hidden="true" />
       <div className="review-note__main">
+        {note.figure && <FigurePreview pdf={pdf} page={note.page} rect={note.figure} />}
         {quote && (
           <blockquote
             className={`review-note__quote${highlight ? ' is-highlight' : ''}`}
@@ -95,9 +101,11 @@ export const ReviewNote = memo(function ReviewNote({
         {editing ? (
           <NoteEditor note={note} rootRef={rootRef} onEdit={onEdit} onDeleteFocus={onDeleteFocus} />
         ) : (
-          <p className={`review-note__text${note.text.trim() ? '' : ' is-empty'}`}>
-            {note.text.trim() ? <NoteText text={note.text} terms={terms} /> : 'Empty note'}
-          </p>
+          (note.text.trim() || !note.figure) && (
+            <p className={`review-note__text${note.text.trim() ? '' : ' is-empty'}`}>
+              {note.text.trim() ? <NoteText text={note.text} terms={terms} /> : 'Empty note'}
+            </p>
+          )
         )}
       </div>
       {!editing && (
@@ -105,7 +113,7 @@ export const ReviewNote = memo(function ReviewNote({
           type="button"
           className="btn btn--ghost btn--icon btn--sm review-note__jump review-tooltip-end tooltip tooltip--below"
           data-tooltip="Show in book"
-          aria-label={`Show note on page ${note.page} in the book`}
+          aria-label={`Show ${subject} on page ${note.page} in the book`}
           onClick={() => jumpToNote(note)}
         >
           <ArrowUpRight />
@@ -152,7 +160,7 @@ function NoteEditor({ note, rootRef, onEdit, onDeleteFocus }: NoteEditorProps) {
           <kbd className="kbd">Esc</kbd> to finish
         </span>
         <button type="button" className="btn btn--ghost btn--sm review-note__delete" onClick={handleDelete}>
-          <Trash2 /> Delete
+          <Trash2 /> {note.figure ? 'Remove figure' : 'Delete'}
         </button>
       </div>
     </>

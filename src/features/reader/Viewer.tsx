@@ -13,7 +13,7 @@ import { PDF_TO_CSS_UNITS, type PDFDocumentProxy } from '@/lib/pdf/pdfjs';
 import type { ReadingLocation } from '@/lib/types';
 import { clamp } from '@/lib/util';
 import { LinkPeek } from './LinkPeek';
-import { PageRenderer } from './pageRenderer';
+import { PageRenderer, type FigureClickHandler } from './pageRenderer';
 import { pageSizeIndex } from './pageSizes';
 import { PageView } from './PageView';
 import { MAX_SCALE, MIN_SCALE, useReaderStore, type ViewerController } from './readerStore';
@@ -42,6 +42,7 @@ export interface ViewerProps {
   pdf: PDFDocumentProxy;
   /** Called with the target of an internal PDF link; the caller records history. */
   onLinkClick(target: ReadingLocation): void;
+  onFigureClick: FigureClickHandler;
   /** Content rendered in the margin column to the right of each page. */
   renderMargin?(page: number, size: PageSize): ReactNode;
   /** Content layered over each page sheet (ribbons, note markers). */
@@ -67,7 +68,7 @@ export function Viewer(props: ViewerProps) {
   return <DocumentViewer key={documentKey(props.pdf)} {...props} />;
 }
 
-function DocumentViewer({ pdf, onLinkClick, renderMargin, renderPageOverlay }: ViewerProps) {
+function DocumentViewer({ pdf, onLinkClick, onFigureClick, renderMargin, renderPageOverlay }: ViewerProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const zoom = useReaderStore((s) => s.zoom);
   const setZoom = useReaderStore((s) => s.setZoom);
@@ -124,6 +125,11 @@ function DocumentViewer({ pdf, onLinkClick, renderMargin, renderPageOverlay }: V
     renderer.setLinkHandler(onLinkClick);
     return () => renderer.setLinkHandler(null);
   }, [renderer, onLinkClick]);
+
+  useLayoutEffect(() => {
+    renderer.setFigureHandler(onFigureClick);
+    return () => renderer.setFigureHandler(null);
+  }, [renderer, onFigureClick]);
 
   useEffect(() => {
     // Keyboard scrolling works straight away; the ring appears once the reader tabs here.

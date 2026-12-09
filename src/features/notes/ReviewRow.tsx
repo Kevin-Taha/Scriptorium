@@ -89,6 +89,7 @@ export const ReviewRow = memo(function ReviewRow({
             <li key={`${item.kind}:${item.id}`}>
               {item.kind === 'note' ? (
                 <ReviewNote
+                  pdf={pdf}
                   note={item.note}
                   highlight={item.highlight}
                   editing={item.id === editingId}
