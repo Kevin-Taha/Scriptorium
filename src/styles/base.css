@@ -226,11 +226,11 @@ a:hover {
   width: 18px;
   height: 18px;
 }
-.btn:hover {
+.btn:hover,
+.btn:active {
   background: var(--color-pressed);
 }
 .btn:active {
-  background: var(--color-pressed);
   transform: translateY(0.5px);
 }
 .btn:disabled,

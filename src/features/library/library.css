@@ -14,10 +14,6 @@
   gap: var(--space-4);
 }
 
-.library__topline {
-  padding-bottom: 0;
-}
-
 .library__topline-actions {
   display: flex;
   align-items: center;
@@ -214,11 +210,9 @@
 }
 
 .library__section-heading {
+  justify-content: flex-start;
   align-items: baseline;
   margin-bottom: 16px;
-}
-.library__section-heading {
-  justify-content: flex-start;
 }
 .library__section-heading h2 {
   font-size: var(--font-size-xl);
@@ -661,9 +655,6 @@
   }
   .library__empty .empty-state__actions {
     justify-content: center;
-  }
-  .library__header h1 {
-    font-size: 2rem;
   }
   .now-reading {
     grid-template-columns: 84px minmax(0, 1fr);

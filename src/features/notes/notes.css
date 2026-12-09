@@ -236,16 +236,6 @@
   -webkit-line-clamp: 3;
 }
 
-/* A note written for a highlight: its quote is marked with a dot in the highlight's colour
-   (see `[data-highlight-color]` in highlights.css), so the passage on the page and the note
-   read as one thing even if the note is another colour. */
-.margin-note__quote.is-linked {
-  padding-left: 14px;
-  background:
-    radial-gradient(circle at 4px 4px, var(--link-color, var(--note-dot)) 3.5px, transparent 4px) 0 0.4em /
-    8px 8px no-repeat;
-}
-
 .margin-note__body {
   max-height: calc(var(--note-line) * 6);
   overflow: hidden;

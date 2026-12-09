@@ -302,9 +302,7 @@ export function LibraryView() {
         </div>
       </div>
       <header className={`library__header ${folderLinked ? 'library__header--with-status' : ''}`}>
-        <div>
-          <h1>Library</h1>
-        </div>
+        <h1>Library</h1>
         <button
           type="button"
           ref={openButton}

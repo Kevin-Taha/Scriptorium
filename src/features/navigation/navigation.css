@@ -238,7 +238,7 @@
 }
 .page-sheet__ribbon {
   background: var(--color-bookmark);
-  animation: ribbon-enter var(--duration-slow) var(--ease-spring) both;
+  animation: ribbon-enter var(--duration-slow) var(--ease-settle) both;
 }
 @keyframes ribbon-enter {
   from {
@@ -270,7 +270,7 @@
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
   animation:
-    return-enter var(--duration-slow) var(--ease-spring) both,
+    return-enter var(--duration-slow) var(--ease-settle) both,
     return-pulse 900ms var(--ease-out) both;
   transition: var(--transition-colors);
 }

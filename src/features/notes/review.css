@@ -511,14 +511,6 @@
   display: block;
 }
 
-/* The passage of a highlight the note was written for: a dot in the highlight's colour. */
-.review-note__quote.is-highlight {
-  padding-left: 14px;
-  background:
-    radial-gradient(circle at 4px 4px, var(--link-color, var(--note-dot)) 3.5px, transparent 4px) 0 0.4em /
-    8px 8px no-repeat;
-}
-
 /* ---- Highlight (without a note) ---------------------------------------------- */
 .review-highlight {
   padding-right: 76px;

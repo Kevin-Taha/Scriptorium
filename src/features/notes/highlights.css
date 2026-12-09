@@ -19,6 +19,15 @@
   --link-color: var(--note-lavender-dot);
 }
 
+/* A quoted passage that belongs to a highlight is marked with a dot in the highlight's colour,
+   so the passage on the page and the note read as one thing even if the note is another colour. */
+.margin-note__quote.is-linked,
+.review-note__quote.has-link-dot {
+  padding-left: 14px;
+  background:
+    radial-gradient(circle at 4px 4px, var(--link-color) 3.5px, transparent 4px) 0 0.4em / 8px 8px no-repeat;
+}
+
 /* ---- On the page --------------------------------------------------------------
    The bars multiply with the page, like a real highlighter: ink stays dark and
    the paper takes the colour. They sit in the page overlay, which paints beneath
