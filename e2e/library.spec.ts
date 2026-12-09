@@ -22,7 +22,7 @@ test('empty library and invalid import report an error', async ({ page }) => {
   await expect(page.locator('.book-card')).toHaveCount(0);
 });
 
-test('import, progress, duplicate import, and confirmed removal', async ({ page }) => {
+test('import, progress, duplicate import, and confirmed removal', { tag: '@smoke' }, async ({ page }) => {
   await importFixture(page);
   await goToPage(page, 11);
   await waitForProgressSave(page);

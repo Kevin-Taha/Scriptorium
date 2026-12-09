@@ -141,9 +141,15 @@ browser's install button in the address bar, or **Install app** in the library w
 | `bun run lint` / `bun run format` | Lint / format the code (Biome) |
 | `bun run test` | Run unit tests (Vitest) |
 | `bun run e2e` | Run end-to-end tests (Playwright) against the production build |
+| `bun run e2e:smoke` | Run only the end-to-end tests tagged `@smoke`, one broad path per area |
 | `bun run fixture` | Generate the synthetic textbook used by the end-to-end tests |
 
 The first end-to-end run needs a browser: `bunx playwright install chromium`.
+
+Unit tests run in plain Node by default; a test file that renders or uses browser globals starts
+with `// @vitest-environment happy-dom`. Run one file with `bun run test src/path/file.test.ts`, or
+the tests that import changed code with `bunx vitest related --run src/path/file.ts`. End-to-end
+tests serve the build on port 4321; set `E2E_PORT` to run several checkouts side by side.
 
 ### Architecture
 

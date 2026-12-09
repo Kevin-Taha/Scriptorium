@@ -7,7 +7,9 @@ import {
   waitForProgressSave,
 } from './support/reader';
 
-test('page, intra-page offset and zoom survive reload and library continuation', async ({ page }) => {
+test('page, intra-page offset and zoom survive reload and library continuation', { tag: '@smoke' }, async ({
+  page,
+}) => {
   await importFixture(page);
   await goToPage(page, 11);
   await page.locator('.reader__viewport').evaluate((viewport) => {

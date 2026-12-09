@@ -3,9 +3,9 @@ import { addNote, goToPage, importFixture, waitForProgressSave, zoomIn } from '.
 
 test.beforeEach(async ({ page }) => importFixture(page));
 
-test('margin click creates an editable note, persists, changes colour and supports undo', async ({
-  page,
-}) => {
+test('margin click creates an editable note, persists, changes colour and supports undo', {
+  tag: '@smoke',
+}, async ({ page }) => {
   await goToPage(page, 3);
   await page.locator('.margin-column[data-page="3"]').click({ position: { x: 30, y: 180 } });
   const editor = page.getByRole('textbox', { name: 'Note text, page 3' });

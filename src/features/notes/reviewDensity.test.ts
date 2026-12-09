@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DENSITY_STORAGE_KEY, parseDensity, readDensity, writeDensity } from './reviewDensity';
 

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLOSE_DELAY_MS, DWELL_MS, PeekInteractions, type Peek } from './linkPeekInteractions';
 

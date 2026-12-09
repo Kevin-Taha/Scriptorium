@@ -19,9 +19,9 @@ async function findMotion(page: Page): Promise<void> {
 
 test.beforeEach(async ({ page }) => importFixture(page));
 
-test('Ctrl+F finds text in Go to; matches stay highlighted, F3 steps, Return goes back, Esc clears', async ({
-  page,
-}) => {
+test('Ctrl+F finds text in Go to; matches stay highlighted, F3 steps, Return goes back, Esc clears', {
+  tag: '@smoke',
+}, async ({ page }) => {
   await findMotion(page);
   const first = textMatches(page).first();
   await expect(first.locator('mark')).toHaveText(/^motion$/i);

@@ -4,7 +4,7 @@ import { goToPage, importFixture } from './support/reader';
 
 test.beforeEach(async ({ page }) => importFixture(page));
 
-test('outline, Return, and back/forward history', async ({ page }) => {
+test('outline, Return, and back/forward history', { tag: '@smoke' }, async ({ page }) => {
   const field = page.locator('#page-field');
   await expect(page.getByRole('button', { name: 'Back (Alt+Left)' })).toBeDisabled();
   await page.locator('.outline__title', { hasText: "Chapter 2: Newton's Laws" }).click();

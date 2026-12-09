@@ -49,56 +49,58 @@ async function deleteBrowserData(page: Page): Promise<void> {
   await page.reload();
 }
 
-test('a backup brings notes, highlights, bookmarks and progress back after browser data is wiped', async ({
-  page,
-}, testInfo) => {
-  await importFixture(page);
-  await goToPage(page, 3);
-  await highlightPhrase(page, 3);
-  await page.keyboard.press('b');
-  await expect(page.locator('.page-sheet[data-page="3"] .page-sheet__ribbon')).toBeVisible();
-  await addNote(page, NOTE);
-  await waitForProgressSave(page);
-  await backToLibrary(page);
+test(
+  'a backup brings notes, highlights, bookmarks and progress back after browser data is wiped',
+  { tag: '@smoke' },
+  async ({ page }, testInfo) => {
+    await importFixture(page);
+    await goToPage(page, 3);
+    await highlightPhrase(page, 3);
+    await page.keyboard.press('b');
+    await expect(page.locator('.page-sheet[data-page="3"] .page-sheet__ribbon')).toBeVisible();
+    await addNote(page, NOTE);
+    await waitForProgressSave(page);
+    await backToLibrary(page);
 
-  const dialog = await openStorageDialog(page);
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    dialog.getByRole('button', { name: 'Export backup' }).click(),
-  ]);
-  expect(download.suggestedFilename()).toMatch(/^Scriptorium backup \d{4}-\d{2}-\d{2}\.json$/);
-  const backupPath = testInfo.outputPath('backup.json');
-  await download.saveAs(backupPath);
-  await expect(page.getByText(/^Backup saved — 1 book, 1 note, 1 highlight, 1 bookmark$/)).toBeVisible();
+    const dialog = await openStorageDialog(page);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: 'Export backup' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^Scriptorium backup \d{4}-\d{2}-\d{2}\.json$/);
+    const backupPath = testInfo.outputPath('backup.json');
+    await download.saveAs(backupPath);
+    await expect(page.getByText(/^Backup saved — 1 book, 1 note, 1 highlight, 1 bookmark$/)).toBeVisible();
 
-  const backup = JSON.parse(await readFile(backupPath, 'utf8'));
-  expect(backup.format).toBe('scriptorium.backup');
-  expect(backup.books).toHaveLength(1);
-  expect(backup.books[0].book.title).toBe(TITLE);
-  expect(backup.books[0].data.notes.map((note: { text: string }) => note.text)).toEqual([NOTE]);
-  expect(backup.books[0].data.highlights).toHaveLength(1);
-  expect(backup.books[0].data.bookmarks).toHaveLength(1);
+    const backup = JSON.parse(await readFile(backupPath, 'utf8'));
+    expect(backup.format).toBe('scriptorium.backup');
+    expect(backup.books).toHaveLength(1);
+    expect(backup.books[0].book.title).toBe(TITLE);
+    expect(backup.books[0].data.notes.map((note: { text: string }) => note.text)).toEqual([NOTE]);
+    expect(backup.books[0].data.highlights).toHaveLength(1);
+    expect(backup.books[0].data.bookmarks).toHaveLength(1);
 
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await deleteBrowserData(page);
-  await expect(page.getByRole('heading', { name: 'Begin your library' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await deleteBrowserData(page);
+    await expect(page.getByRole('heading', { name: 'Begin your library' })).toBeVisible();
 
-  const restoreDialog = await openStorageDialog(page);
-  await restoreDialog.getByLabel('Choose a backup file').setInputFiles(backupPath);
-  await expect(restoreDialog.getByText('Restored notes for 1 book.')).toBeVisible();
-  await expect(restoreDialog.getByText('Add these PDFs to see their notes:')).toBeVisible();
-  await expect(restoreDialog.getByRole('listitem').filter({ hasText: TITLE })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Begin your library' })).toBeVisible();
+    const restoreDialog = await openStorageDialog(page);
+    await restoreDialog.getByLabel('Choose a backup file').setInputFiles(backupPath);
+    await expect(restoreDialog.getByText('Restored notes for 1 book.')).toBeVisible();
+    await expect(restoreDialog.getByText('Add these PDFs to see their notes:')).toBeVisible();
+    await expect(restoreDialog.getByRole('listitem').filter({ hasText: TITLE })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: 'Begin your library' })).toBeVisible();
 
-  await page.locator('input[type=file]').setInputFiles(FIXTURE_PDF);
-  await expect(page.getByRole('toolbar', { name: 'Reader' })).toBeVisible();
-  await expect(page.locator('#page-field')).toHaveValue('3');
-  await expect(page.locator('.page-sheet[data-page="3"] .page-sheet__ribbon')).toBeVisible();
-  await expect(page.locator('.page-highlight[data-note-color="sage"]').first()).toBeVisible();
-  await expect(page.locator('.margin-note').filter({ hasText: NOTE })).toBeVisible();
-});
+    await page.locator('input[type=file]').setInputFiles(FIXTURE_PDF);
+    await expect(page.getByRole('toolbar', { name: 'Reader' })).toBeVisible();
+    await expect(page.locator('#page-field')).toHaveValue('3');
+    await expect(page.locator('.page-sheet[data-page="3"] .page-sheet__ribbon')).toBeVisible();
+    await expect(page.locator('.page-highlight[data-note-color="sage"]').first()).toBeVisible();
+    await expect(page.locator('.margin-note').filter({ hasText: NOTE })).toBeVisible();
+  },
+);
 
 test('restoring a file that is not a backup changes nothing and says why', async ({ page }) => {
   await importFixture(page);
