@@ -161,6 +161,8 @@ test('the review lists pages that only have highlights, and the export includes 
   await expect(rows.nth(1)).toContainText('Page 11');
   await expect(rows.nth(1).locator('.review-highlight')).toHaveCount(1);
   await expect(rows.nth(0).locator('.review-note__quote.is-highlight')).toHaveText(PHRASE);
+  // The note took the highlight's colour, so its row dot already says it; the quote needs no second dot.
+  await expect(rows.nth(0).locator('.review-note__quote.has-link-dot')).toHaveCount(0);
   await expect(page.locator('.review__count')).toHaveText('1 note and 2 highlights on 2 pages');
 
   await page.getByRole('searchbox', { name: 'Filter notes' }).fill('thought');
@@ -188,6 +190,15 @@ test('the review lists pages that only have highlights, and the export includes 
   await expect(rows).toHaveCount(1);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(rows).toHaveCount(2);
+
+  // Once the note is another colour, its quote is marked with a dot in the highlight's colour.
+  await rows.nth(0).locator('.review-note').click();
+  await rows.nth(0).getByRole('button', { name: 'Sky', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(rows.nth(0).locator('.review-note__quote.has-link-dot')).toHaveAttribute(
+    'data-highlight-color',
+    'amber',
+  );
 });
 
 test('the sidebar Notes tab lists highlights and jumps to them', async ({ page }) => {

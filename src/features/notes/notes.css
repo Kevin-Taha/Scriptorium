@@ -132,14 +132,13 @@
   transition: box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-/* The 1px outline with a 3px spine in the dot colour is drawn on top, so a card's
-   border box always equals its content box (which is what the layout measures). */
+/* A faint edge drawn on top, so a card's border box always equals its content box
+   (which is what the layout measures). The tint carries the colour; no side stripe. */
 .margin-note::before {
   content: '';
   position: absolute;
   inset: 0;
-  border: 1px solid var(--note-border);
-  border-left: 3px solid var(--note-dot);
+  border: 1px solid color-mix(in srgb, var(--note-border) 70%, transparent);
   border-radius: inherit;
   pointer-events: none;
 }
@@ -195,7 +194,7 @@
 
 .margin-note__content {
   position: relative;
-  padding: 10px 12px 12px 15px;
+  padding: 11px 14px 12px;
 }
 
 /* ---- Compact (stack overflow) ------------------------------------------------ */
@@ -217,7 +216,7 @@
 
 .margin-note__preview {
   display: block;
-  padding: 0 12px 0 15px;
+  padding: 0 14px;
   overflow: hidden;
   line-height: 32px;
   text-overflow: ellipsis;
@@ -228,22 +227,13 @@
 .margin-note__quote {
   display: -webkit-box;
   margin-bottom: 6px;
-  padding-left: 8px;
   overflow: hidden;
   font-size: 0.78125rem; /* 12.5px */
+  font-style: italic;
   line-height: 1.45;
   color: var(--note-text);
-  border-left: 2px solid var(--note-border);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-}
-
-/* A note written for a highlight: its quote rule takes the highlight's colour (see
-   `[data-highlight-color]` in highlights.css), so the passage on the page and the note
-   read as one thing even if the note is another colour. */
-.margin-note__quote.is-linked {
-  padding-left: 7px;
-  border-left: 3px solid var(--link-color, var(--note-dot));
 }
 
 .margin-note__body {
@@ -502,9 +492,8 @@
   height: 28px;
   color: var(--note-text);
   background: var(--note-bg);
-  border: 1px solid var(--note-border);
-  border-left: 3px solid var(--note-dot);
-  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--note-dot);
+  border-radius: var(--radius-full);
   box-shadow: var(--shadow-sm);
   translate: -50% 0;
   transition:

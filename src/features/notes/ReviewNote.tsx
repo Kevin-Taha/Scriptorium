@@ -39,6 +39,8 @@ export const ReviewNote = memo(function ReviewNote({
 }: ReviewNoteProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const quote = highlight?.text ?? note.quote;
+  // The row's dot already shows the note's colour; the quote needs its own only for a highlight in another colour.
+  const linkDot = highlight && highlight.color !== note.color;
 
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     if (editing || (event.target as Element).closest('button')) return;
@@ -92,7 +94,7 @@ export const ReviewNote = memo(function ReviewNote({
         {note.figure && <FigurePreview pdf={pdf} page={note.page} rect={note.figure} />}
         {quote && (
           <blockquote
-            className={`review-note__quote${highlight ? ' is-highlight' : ''}`}
+            className={`review-note__quote${highlight ? ' is-highlight' : ''}${linkDot ? ' has-link-dot' : ''}`}
             data-highlight-color={highlight?.color}
           >
             <MarkedText text={quote} terms={terms} />
