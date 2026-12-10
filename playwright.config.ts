@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4321;
+// Locally an existing server on this port is reused, even one serving another checkout's build,
+// so parallel worktrees should each pick their own E2E_PORT.
+const PORT = Number(process.env.E2E_PORT) || 4321;
 
 /**
  * End-to-end tests run against the production build (`vite preview`) so they
@@ -12,7 +14,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 2 : undefined,
+  // Past four, parallel browsers rendering PDFs on one machine time each other out without
+  // finishing any sooner.
+  workers: process.env.CI ? 2 : 4,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
   timeout: 45_000,
   expect: { timeout: 10_000 },

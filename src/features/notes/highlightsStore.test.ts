@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { DB_NAME, resetDBForTests } from '@/lib/storage/db';
@@ -112,7 +113,9 @@ describe('highlightsStore', () => {
     useHighlightsStore.getState().deleteHighlight(created.id);
 
     expect(useHighlightsStore.getState().highlights).toEqual([]);
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    // A write still pending would land now rather than after the debounce.
+    flushHighlights();
+    await settle();
     expect(await listHighlights(DOC)).toEqual([]);
   });
 

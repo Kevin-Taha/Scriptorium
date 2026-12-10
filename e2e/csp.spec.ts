@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { addNote, goToPage, importFixture } from './support/reader';
 
-test('the build enforces a strict Content-Security-Policy that reading, notes and focus mode stay within', async ({
-  page,
-}) => {
+test('the build enforces a strict Content-Security-Policy that reading, notes and focus mode stay within', {
+  tag: '@smoke',
+}, async ({ page }) => {
   const violations: string[] = [];
   await page.exposeFunction('reportCspViolation', (violation: string) => violations.push(violation));
   await page.addInitScript(() => {

@@ -27,9 +27,9 @@ function centreRowNumber(page: Page): Promise<number> {
   });
 }
 
-test('F enters focus mode, keeps your page, brings the toolbar back at the top edge, and Esc leaves', async ({
-  page,
-}) => {
+test('F enters focus mode, keeps your page, brings the toolbar back at the top edge, and Esc leaves', {
+  tag: '@smoke',
+}, async ({ page }) => {
   await readOnPage(page, 14);
   await expect(sidebar(page)).toBeVisible();
   await expect(await focusSwitch(page)).not.toBeChecked();

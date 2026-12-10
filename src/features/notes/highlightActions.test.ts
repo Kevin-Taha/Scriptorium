@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useToastStore } from '@/components/Toast';
 import type { Highlight } from '@/lib/types';

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useToastStore } from '@/components/Toast';
@@ -119,7 +120,9 @@ describe('notesStore', () => {
 
     expect(useNotesStore.getState().notes).toHaveLength(0);
     expect(useNotesStore.getState().editingId).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    // A write still pending would land now rather than after the debounce.
+    flushNotes();
+    await settle();
     expect(await listNotes(DOC)).toHaveLength(0);
   });
 

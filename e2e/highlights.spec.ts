@@ -28,7 +28,9 @@ async function clickHighlight(page: Page, highlight: Locator): Promise<void> {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-test('select text and highlight it; it persists, changes colour and links a note', async ({ page }) => {
+test('select text and highlight it; it persists, changes colour and links a note', { tag: '@smoke' }, async ({
+  page,
+}) => {
   await goToPage(page, 3);
   await selectPhrase(page, 3, PHRASE);
   await page.getByRole('button', { name: 'Highlight Sage' }).click();

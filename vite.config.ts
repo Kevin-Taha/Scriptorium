@@ -157,7 +157,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
   },
   test: {
-    environment: 'happy-dom',
+    // Setting up a DOM costs far more than most tests here, so only files that render or touch
+    // browser globals opt in with a `// @vitest-environment happy-dom` first line.
+    environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
     // Tests decide for themselves whether Google Drive is offered, whatever `.env.local` says.

@@ -3,7 +3,9 @@ import { goToPage, importFixture, openAppearance } from './support/reader';
 
 test.beforeEach(async ({ page }) => importFixture(page));
 
-test('scrolling updates the page and G navigates; invalid pages do not navigate', async ({ page }) => {
+test('scrolling updates the page and G navigates; invalid pages do not navigate', { tag: '@smoke' }, async ({
+  page,
+}) => {
   await expect(page.locator('.page-field__total')).toHaveText('/ 36');
   await page.locator('.reader__viewport').evaluate((viewport) => {
     viewport.scrollTop += viewport.clientHeight * 1.8;

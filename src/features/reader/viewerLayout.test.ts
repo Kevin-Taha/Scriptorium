@@ -62,10 +62,12 @@ describe('computeLayout', () => {
   });
 
   it('stays fast for very long documents', () => {
+    // Linear work here takes milliseconds and quadratic work takes seconds, so the generous bound
+    // still catches a regression without failing on a busy machine.
     const start = performance.now();
-    const layout = computeLayout(uniform(5000), 1.25);
-    expect(performance.now() - start).toBeLessThan(50);
-    expect(layout.tops[4999]).toBe(paddingTop + 4999 * (Math.floor(792 * 1.25) + pageGap));
+    const layout = computeLayout(uniform(50_000), 1.25);
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(layout.tops[49_999]).toBe(paddingTop + 49_999 * (Math.floor(792 * 1.25) + pageGap));
   });
 });
 

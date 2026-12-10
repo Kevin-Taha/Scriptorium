@@ -10,7 +10,9 @@ test('empty review opens and closes with Shift+R', async ({ page }) => {
   await expect(page.getByRole('toolbar', { name: 'Reader' })).toBeVisible();
 });
 
-test('review orders pages, filters, edits, exports, persists density and jumps back', async ({ page }) => {
+test('review orders pages, filters, edits, exports, persists density and jumps back', {
+  tag: '@smoke',
+}, async ({ page }) => {
   await goToPage(page, 11);
   await addNote(page, 'Second chapter observation');
   await goToPage(page, 3);

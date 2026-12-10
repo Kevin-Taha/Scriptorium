@@ -129,5 +129,6 @@ test('large review loads pages on demand while navigation, filters and full-list
   await expect.poll(() => page.locator('.review-row').count()).toBeLessThan(20);
   await page.reload();
   await page.getByRole('searchbox', { name: 'Filter notes' }).fill('Edited while scrolling');
+  await expect(page.locator('.review-note')).toHaveCount(1);
   await expect(page.locator('.review-note')).toContainText('Edited while scrolling');
 });

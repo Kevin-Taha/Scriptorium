@@ -41,7 +41,7 @@ test.describe('tablet', () => {
     await expect(page.locator('.margin-note-ghost .lucide-plus').first()).toBeAttached();
   });
 
-  test('notes are written, read and closed from the rail', async ({ page }) => {
+  test('notes are written, read and closed from the rail', { tag: '@smoke' }, async ({ page }) => {
     await importFixture(page);
     await goToPage(page, 3);
     await page.locator('.reader__viewport').focus();
