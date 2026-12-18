@@ -47,6 +47,8 @@
 .reader__toolbar-group--end {
   justify-self: end;
   justify-content: flex-end;
+  /* The page field leads this pill: inset it as far from the end as from the top and bottom. */
+  padding-left: 6px;
 }
 
 /* Panel toggles show their state quietly; the accent is kept for bookmarks and place. */

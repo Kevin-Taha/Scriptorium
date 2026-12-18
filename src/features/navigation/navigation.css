@@ -6,9 +6,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A tinted capsule rather than an outlined box, so it follows the curve of the toolbar pill. */
 .page-field__input {
   width: 52px;
   padding: 0 var(--space-1);
+  background: var(--color-hover);
+  border-color: transparent;
+  border-radius: var(--radius-full);
+}
+.page-field__input:hover {
+  background: var(--color-pressed);
+  border-color: transparent;
 }
 .page-field__input--labeled {
   width: 80px;
