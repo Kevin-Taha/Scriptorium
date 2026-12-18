@@ -79,6 +79,46 @@ export interface Bookmark {
 export const NOTE_COLORS = ['amber', 'sage', 'sky', 'rose', 'lavender'] as const;
 export type NoteColor = (typeof NOTE_COLORS)[number];
 
+/** Icons a reader can give a colour. Stored ids, so add to the list but never rename. */
+export const MARK_ICONS = [
+  'term',
+  'important',
+  'question',
+  'idea',
+  'example',
+  'follow-up',
+  'caution',
+  'agree',
+  'disagree',
+  'quote',
+  'formula',
+  'code',
+  'evidence',
+  'person',
+  'date',
+  'connection',
+  'goal',
+  'memorise',
+  'exam',
+  'favourite',
+] as const;
+export type MarkIcon = (typeof MARK_ICONS)[number];
+
+export interface ColorMeaning {
+  icon?: MarkIcon;
+  name?: string;
+}
+
+export type ColorMeanings = Partial<Record<NoteColor, ColorMeaning>>;
+
+/** What the colours mean, either shared by all books or belonging to one. */
+export interface ColorKey {
+  meanings: ColorMeanings;
+  /** A book's key only: the reader switched back to the shared key, keeping these for later. */
+  followsShared?: boolean;
+  updatedAt: number;
+}
+
 export interface MarginNote {
   id: string;
   docId: DocId;

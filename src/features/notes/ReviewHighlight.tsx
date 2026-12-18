@@ -2,7 +2,9 @@ import { memo, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'reac
 import { ArrowUpRight, Trash2 } from 'lucide-react';
 import type { Highlight } from '@/lib/types';
 import { deleteHighlightWithUndo } from './highlightActions';
-import { NOTE_COLOR_LABELS } from './noteColors';
+import { useColorMeaning } from './colorKeyStore';
+import { colorLabel } from './markIcons';
+import { ColorMeaningLabel } from './ColorMark';
 import { jumpToHighlightInBook } from './reviewActions';
 import { MarkedText } from './ReviewText';
 import './highlights.css';
@@ -22,6 +24,7 @@ export const ReviewHighlight = memo(function ReviewHighlight({
   onActive,
   onDeleteFocus,
 }: ReviewHighlightProps) {
+  const meaning = useColorMeaning(highlight.color);
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget || event.key !== 'Enter') return;
     event.preventDefault();
@@ -44,7 +47,7 @@ export const ReviewHighlight = memo(function ReviewHighlight({
       data-highlight-id={highlight.id}
       data-note-color={highlight.color}
       role="group"
-      aria-label={`${NOTE_COLOR_LABELS[highlight.color]} highlight on page ${highlight.page}`}
+      aria-label={`${colorLabel(highlight.color, meaning)} highlight on page ${highlight.page}`}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: review highlights are keyboard-focusable so their shortcuts work
       tabIndex={0}
       onKeyDown={handleKeyDown}
@@ -54,9 +57,12 @@ export const ReviewHighlight = memo(function ReviewHighlight({
       onBlur={handleBlur}
     >
       <span className="review-highlight__bar" aria-hidden="true" />
-      <blockquote className="review-highlight__text">
-        <MarkedText text={highlight.text} terms={terms} />
-      </blockquote>
+      <div className="review-highlight__main">
+        <ColorMeaningLabel color={highlight.color} />
+        <blockquote className="review-highlight__text">
+          <MarkedText text={highlight.text} terms={terms} />
+        </blockquote>
+      </div>
       <div className="review-highlight__actions">
         <button
           type="button"

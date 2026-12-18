@@ -1,5 +1,8 @@
 import { memo } from 'react';
 import type { Highlight } from '@/lib/types';
+import { useColorMeanings } from './colorKeyStore';
+import { ColorMark } from './ColorMark';
+import { pageMarks } from './pageMarks';
 import type { PageSize } from '../reader/Viewer';
 import { useIsHighlightEmphasised, useIsHighlightPulsing } from './highlightUi';
 import { useHighlightsForPage } from './highlightsStore';
@@ -12,14 +15,20 @@ import './highlights.css';
  * `HighlightPopover` hit-tests clicks against the stored rectangles instead.
  * Render this before `SearchHighlights` so search matches paint on top.
  */
-export function PageHighlights({ page }: { page: number; size: PageSize }) {
+export function PageHighlights({ page, size }: { page: number; size: PageSize }) {
   const highlights = useHighlightsForPage(page);
+  const meanings = useColorMeanings();
   if (highlights.length === 0) return null;
 
   return (
     <div className="page-highlights" aria-hidden="true">
       {highlights.map((highlight) => (
         <PageHighlight key={highlight.id} highlight={highlight} />
+      ))}
+      {pageMarks(highlights, meanings, size.height).map((mark) => (
+        <span key={mark.id} className="page-mark" style={{ top: mark.top }}>
+          <ColorMark color={mark.color} />
+        </span>
       ))}
     </div>
   );

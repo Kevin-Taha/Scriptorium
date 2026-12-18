@@ -5,6 +5,7 @@ import {
   deleteFolderFile,
   deleteMeta,
   getBookData,
+  getColorKey,
   getDocument,
   getDocumentFile,
   getMeta,
@@ -18,7 +19,9 @@ import {
   removeDocumentEntry,
   updateDocument,
 } from '@/lib/storage/repository';
-import { mergeIntoLibrary } from '@/lib/sync/apply';
+import { fingerprint } from '@/lib/colorKey';
+import { mergeIntoLibrary, mergeSharedKeyIntoLibrary } from '@/lib/sync/apply';
+import { COLOR_KEY_FILE_NAME, parseColorKeyFile, serializeColorKeyFile } from '@/lib/sync/colorKeyFile';
 import {
   type BookFile,
   type BookInfo,
@@ -67,7 +70,7 @@ import {
   planLibrary,
   summarizeDevices,
 } from './plan';
-import { type FileStamp, type ScannedPdf, scanDeviceFiles, scanPdfs } from './scan';
+import { type FileStamp, type ScannedPdf, scanColorKeyFiles, scanDeviceFiles, scanPdfs } from './scan';
 import { type FolderProvider, type LinkedFolder, type SyncState, useSyncStore } from './syncStore';
 
 export interface BookMetadata {
@@ -169,6 +172,10 @@ export class FolderSyncEngine implements FolderAccess {
 
   /** Books with local changes not yet written to this device's files. */
   private readonly dirty = new Set<DocId>();
+  /** The shared colour key may differ from this device's file for it. */
+  private keyDirty = false;
+  /** What this device's colour key file was last known to hold. */
+  private keyWritten: string | null = null;
   /** Set after linking or reconnecting: compare every book with data against this device's files. */
   private verifyOwnFiles = true;
   /** Canonical device name and data last written to (or read from) this device's file for each book. */
@@ -358,6 +365,8 @@ export class FolderSyncEngine implements FolderAccess {
 
   private resetCaches(): void {
     this.dirty.clear();
+    this.keyDirty = false;
+    this.keyWritten = null;
     this.verifyOwnFiles = true;
     this.ownWritten.clear();
     this.remoteStamps.clear();
@@ -426,9 +435,14 @@ export class FolderSyncEngine implements FolderAccess {
       await this.ensureReadme(syncDir);
       const merged = await this.pullRemote(syncDir, device.id, generation);
       await this.followRemoteProgress(merged, device.id);
+      await this.pullColorKeys(syncDir, device.id, generation);
       await this.syncBooks(root, generation);
       for (const id of merged) this.dirty.add(id);
-      if (this.verifyOwnFiles) for (const id of await listDocIdsWithData()) this.dirty.add(id);
+      if (this.verifyOwnFiles) {
+        for (const id of await listDocIdsWithData()) this.dirty.add(id);
+        this.keyDirty = true;
+        this.keyWritten = null;
+      }
       await this.writeDirty(syncDir, device, generation);
       this.verifyOwnFiles = false;
       this.checkCurrent(generation);
@@ -639,7 +653,8 @@ export class FolderSyncEngine implements FolderAccess {
   ): Promise<Set<DocId>> {
     const entries = await scanDeviceFiles(syncDir);
     const present = new Set(entries.map((entry) => entry.path));
-    for (const path of this.remoteStamps.keys()) if (!present.has(path)) this.remoteStamps.delete(path);
+    for (const path of this.remoteStamps.keys())
+      if (!present.has(path) && !path.endsWith(COLOR_KEY_FILE_NAME)) this.remoteStamps.delete(path);
 
     // Our own files only matter if they vanished (e.g. the folder was cleaned up): write them again.
     const ownBooks = new Set(entries.filter((e) => e.deviceId === ownId).map((e) => e.bookId));
@@ -686,6 +701,32 @@ export class FolderSyncEngine implements FolderAccess {
     return merged;
   }
 
+  /** Takes the newest shared colour key among other devices' changed copies. */
+  private async pullColorKeys(syncDir: FsDirectoryHandle, ownId: string, generation: number): Promise<void> {
+    const entries = await scanColorKeyFiles(syncDir);
+    // If this device's copy was removed from the folder, write it again.
+    if (this.keyWritten !== null && !entries.some((entry) => entry.deviceId === ownId)) {
+      this.keyWritten = null;
+      this.keyDirty = true;
+    }
+    for (const entry of changedFiles(
+      entries.filter((e) => e.deviceId !== ownId),
+      this.remoteStamps,
+    )) {
+      this.checkCurrent(generation);
+      let key: ReturnType<typeof parseColorKeyFile>;
+      try {
+        key = parseColorKeyFile(await (await entry.handle.getFile()).text());
+      } catch (error) {
+        // Locked or not downloaded yet: the next pass tries again, and the books still sync.
+        console.warn(`Scriptorium: couldn’t read the colour key from “${entry.deviceId}”`, error);
+        continue;
+      }
+      if (key && (await mergeSharedKeyIntoLibrary(key))) this.keyDirty = true;
+      this.remoteStamps.set(entry.path, { size: entry.size, lastModified: entry.lastModified });
+    }
+  }
+
   /**
    * Lets books read on another device rise to the top of the library ("continue reading"). A position
    * at the very start doesn't count: nothing was read, or the book was reset there.
@@ -715,6 +756,13 @@ export class FolderSyncEngine implements FolderAccess {
     this.scheduleWrite();
   }
 
+  /** Records an edit to the shared colour key; it is written to the folder shortly after. */
+  noteColorKeyChange(): void {
+    if (!this.folder) return;
+    this.keyDirty = true;
+    this.scheduleWrite();
+  }
+
   /** Rewrites this device's files under its new name, so other devices show it. */
   deviceRenamed(): void {
     if (!this.folder) return;
@@ -725,11 +773,11 @@ export class FolderSyncEngine implements FolderAccess {
   /** Writes pending local edits now (e.g. when the page is being hidden). */
   flushWrites(): Promise<void> {
     this.scheduleWrite.cancel();
-    if (!this.access || this.dirty.size === 0) return Promise.resolve();
+    if (!this.access || !this.hasPendingWrites()) return Promise.resolve();
     const generation = this.generation;
     return this.exclusive(async () => {
       const root = this.access;
-      if (!root || generation !== this.generation || this.dirty.size === 0) return;
+      if (!root || generation !== this.generation || !this.hasPendingWrites()) return;
       try {
         const syncDir = await root.getDirectoryHandle(SYNC_DIR, { create: true });
         await this.writeDirty(syncDir, await getDevice(), generation);
@@ -744,6 +792,7 @@ export class FolderSyncEngine implements FolderAccess {
     device: DeviceInfo,
     generation: number,
   ): Promise<void> {
+    if (this.keyDirty) await this.writeColorKey(syncDir, device, generation);
     if (this.dirty.size === 0) return;
     const ids = [...this.dirty].sort();
     this.dirty.clear();
@@ -759,6 +808,38 @@ export class FolderSyncEngine implements FolderAccess {
         for (const id of ids.slice(i)) this.dirty.add(id);
         throw error;
       }
+    }
+  }
+
+  private hasPendingWrites(): boolean {
+    return this.dirty.size > 0 || this.keyDirty;
+  }
+
+  /** Writes this device's copy of the shared colour key, unless the file already says the same. */
+  private async writeColorKey(
+    syncDir: FsDirectoryHandle,
+    device: DeviceInfo,
+    generation: number,
+  ): Promise<void> {
+    this.checkCurrent(generation);
+    const key = await getColorKey(null);
+    this.keyDirty = false;
+    if (!key) return;
+    const content = fingerprint(key);
+    if (this.keyWritten === content) return;
+    try {
+      const dir = await (await syncDir.getDirectoryHandle(DEVICES_DIR, { create: true })).getDirectoryHandle(
+        device.id,
+        { create: true },
+      );
+      const existing = await findFile(dir, COLOR_KEY_FILE_NAME);
+      const previous = existing ? parseColorKeyFile(await (await existing.getFile()).text()) : null;
+      if (!previous || fingerprint(previous) !== content)
+        await writeTextFile(dir, COLOR_KEY_FILE_NAME, serializeColorKeyFile(device, key));
+      this.keyWritten = content;
+    } catch (error) {
+      this.keyDirty = true;
+      throw error;
     }
   }
 

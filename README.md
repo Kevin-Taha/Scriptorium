@@ -32,6 +32,14 @@ recognize the illustration, choose **Capture figure** in the toolbar (under **Mo
 and drag around it. Saved figures and their notes show up in **Review notes**, where you can jump
 back to the original page.
 
+## Colour key
+
+Give the five colours a meaning: an icon, a name, or both, such as a star for *Important* or a book for
+*Key term*. Choose **Edit colour key** from Go to (<kbd>G</kbd>), the Notes sidebar, a highlight or the
+notes review. The meaning then shows on swatches, beside highlighted lines in the page margin, on
+notes, in review filters and in Markdown exports. One key is shared by all your books, and any book
+can have its own instead.
+
 ## Review your notes
 
 <kbd>Shift</kbd>+<kbd>R</kbd> lays out every annotated page with its thumbnail, notes and highlights.

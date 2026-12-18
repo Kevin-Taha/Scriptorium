@@ -17,7 +17,9 @@ import { clamp } from '@/lib/util';
 import type { PageSize } from '../reader/Viewer';
 import { NOTE_ATTACH_OFFSET, type NotePlacement } from './layoutNotes';
 import { MarginNoteCard } from './MarginNoteCard';
-import { NOTE_COLOR_LABELS } from './noteColors';
+import { useColorMeaning } from './colorKeyStore';
+import { colorLabel } from './markIcons';
+import { ColorMark } from './ColorMark';
 import { useNoteFocusStore } from './noteFocus';
 import { plainNoteText } from './noteFormat';
 import { useNotesForPage, useNotesStore } from './notesStore';
@@ -215,7 +217,7 @@ interface RailMarkerProps {
 function RailMarker({ note, top, anchor, open, pulsing, onToggle, children }: RailMarkerProps) {
   const excerpt = plainNoteText(note.text).trim() || note.quote;
   const label = note.figure ? 'Figure' : 'Note';
-  const color = NOTE_COLOR_LABELS[note.color].toLowerCase();
+  const color = colorLabel(note.color, useColorMeaning(note.color)).toLowerCase();
   return (
     <>
       <span
@@ -235,7 +237,10 @@ function RailMarker({ note, top, anchor, open, pulsing, onToggle, children }: Ra
         aria-expanded={open}
         onClick={() => onToggle(note.id)}
       >
-        {note.figure ? <Image aria-hidden="true" /> : <AlignLeft aria-hidden="true" />}
+        <ColorMark
+          color={note.color}
+          fallback={note.figure ? <Image aria-hidden="true" /> : <AlignLeft aria-hidden="true" />}
+        />
       </button>
       {children}
     </>

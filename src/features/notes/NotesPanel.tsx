@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { NotebookText, StickyNote } from 'lucide-react';
+import { NotebookText, StickyNote, Tags } from 'lucide-react';
 import { navigate } from '@/app/router';
 import { sectionForPage } from '@/lib/pdf/outline';
-import type { MarginNote } from '@/lib/types';
+import { type MarginNote, NOTE_COLORS } from '@/lib/types';
 import { useHistoryStore } from '../navigation/historyStore';
 import { pageLabelFor } from '../navigation/pageLabels';
 import { closeSidebarIfOverlay, useReaderStore } from '../reader/readerStore';
@@ -10,7 +10,10 @@ import { buildAnnotations, groupAnnotationsByPage, type AnnotationItem } from '.
 import { jumpToHighlight } from './highlightActions';
 import { useHighlightUiStore } from './highlightUi';
 import { useHighlightsStore } from './highlightsStore';
-import { NOTE_COLOR_LABELS } from './noteColors';
+import { openColorKeyDialog } from './colorKeyDialogStore';
+import { hasAnyMeaning, useColorMeaning, useColorMeanings } from './colorKeyStore';
+import { colorLabel, meaningName } from './markIcons';
+import { ColorMark } from './ColorMark';
 import { useNoteFocusStore } from './noteFocus';
 import { plainNoteText } from './noteFormat';
 import { useNotesStore } from './notesStore';
@@ -67,6 +70,12 @@ export function NotesPanel() {
         <p className="empty-state__body">
           Click the margin beside any page, or select text to highlight it or choose “Add margin note”.
         </p>
+        <div className="empty-state__actions">
+          <button type="button" className="btn btn--sm" onClick={openColorKeyDialog}>
+            <Tags />
+            Colour key
+          </button>
+        </div>
       </div>
     );
   }
@@ -84,6 +93,8 @@ export function NotesPanel() {
           Review all
         </button>
       </div>
+
+      <ColorKeyLegend />
 
       {groups.map(({ page, items }) => (
         <section key={page} className="notes-panel__group" aria-label={`Notes on page ${page}`}>
@@ -104,7 +115,37 @@ export function NotesPanel() {
   );
 }
 
+/** What the colours mean in this book, and the way to change it. */
+function ColorKeyLegend() {
+  const meanings = useColorMeanings();
+  const named = NOTE_COLORS.filter((color) => meanings[color]);
+  return (
+    <button
+      type="button"
+      className="notes-panel__key"
+      aria-label="Edit colour key"
+      onClick={openColorKeyDialog}
+    >
+      {hasAnyMeaning(meanings) ? (
+        named.map((color) => (
+          <span key={color} className="notes-panel__key-entry" data-note-color={color}>
+            <ColorMark color={color} fallback={<span className="color-meaning__dot" />} />
+            {meaningName(meanings[color])}
+          </span>
+        ))
+      ) : (
+        <span className="notes-panel__key-entry">
+          <Tags aria-hidden="true" />
+          Give your colours a meaning
+        </span>
+      )}
+    </button>
+  );
+}
+
 function NotesPanelItem({ item }: { item: AnnotationItem }) {
+  const color = item.kind === 'note' ? item.note.color : item.highlight.color;
+  const meaning = useColorMeaning(color);
   if (item.kind === 'highlight') {
     const { highlight } = item;
     return (
@@ -118,9 +159,9 @@ function NotesPanelItem({ item }: { item: AnnotationItem }) {
           closeSidebarIfOverlay();
         }}
       >
-        <span className="notes-panel__bar" aria-hidden="true" />
+        <ColorMark color={color} fallback={<span className="notes-panel__bar" aria-hidden="true" />} />
         <span className="notes-panel__excerpt notes-panel__excerpt--quote">
-          <span className="visually-hidden">{NOTE_COLOR_LABELS[highlight.color]} highlight: </span>
+          <span className="visually-hidden">{colorLabel(color, meaning)} highlight: </span>
           {highlight.text}
         </span>
       </button>
@@ -141,9 +182,9 @@ function NotesPanelItem({ item }: { item: AnnotationItem }) {
       title={excerpt}
       onClick={() => jumpToNote(note)}
     >
-      <span className="notes-panel__dot" aria-hidden="true" />
+      <ColorMark color={color} fallback={<span className="notes-panel__dot" aria-hidden="true" />} />
       <span className={`notes-panel__excerpt${modifier}`}>
-        <span className="visually-hidden">{`${NOTE_COLOR_LABELS[note.color]} ${note.figure ? 'figure' : 'note'}: `}</span>
+        <span className="visually-hidden">{`${colorLabel(color, meaning)} ${note.figure ? 'figure' : 'note'}: `}</span>
         {excerpt || (note.figure ? 'Saved figure' : 'Empty note')}
       </span>
     </button>

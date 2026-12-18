@@ -14,7 +14,9 @@ import type { MarginNote, NoteColor } from '@/lib/types';
 import { useHighlightUiStore } from './highlightUi';
 import { useHighlight } from './highlightsStore';
 import { NOTE_ATTACH_OFFSET, type NotePlacement } from './layoutNotes';
-import { NOTE_COLOR_LABELS } from './noteColors';
+import { useColorMeaning } from './colorKeyStore';
+import { colorLabel, meaningName } from './markIcons';
+import { ColorMark, ColorMeaningLabel } from './ColorMark';
 import { deleteNoteWithUndo, isEmptyNote } from './noteActions';
 import { useIsNotePulsing } from './noteFocus';
 import { NoteSwatches } from './NoteSwatches';
@@ -52,6 +54,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
   const editing = useNotesStore((s) => s.editingId === note.id);
   const pulsing = useIsNotePulsing(note.id);
   const highlight = useHighlight(note.highlightId);
+  const meaning = useColorMeaning(note.color);
+  const highlightMeaning = useColorMeaning(highlight?.color ?? note.color);
   const [startedEditing] = useState(editing);
   const [ready, setReady] = useState(false);
   const [bodyExpanded, setBodyExpanded] = useState(false);
@@ -200,7 +204,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
   const tetherDown = attach > anchor;
   const clamped = bodyMetrics !== null && bodyMetrics.natural > bodyMetrics.limit + 1;
   const bodyStyle = bodyExpanded && bodyMetrics ? { maxHeight: bodyMetrics.natural } : undefined;
-  const colorName = NOTE_COLOR_LABELS[note.color];
+  const colorName = colorLabel(note.color, meaning);
+  const meant = meaningName(meaning);
 
   const classes = ['margin-note'];
   if (compact) classes.push('is-compact');
@@ -241,7 +246,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
         role="group"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: note cards are keyboard-focusable so their shortcuts work
         tabIndex={0}
-        aria-label={`${note.figure ? 'Figure' : 'Note'} on page ${note.page}${highlight ? `, on a ${NOTE_COLOR_LABELS[highlight.color].toLowerCase()} highlight` : ''}`}
+        aria-label={`${note.figure ? 'Figure' : 'Note'} on page ${note.page}${meant ? `, ${meant}` : ''}${highlight ? `, on a ${colorLabel(highlight.color, highlightMeaning).toLowerCase()} highlight` : ''}`}
         style={{ top }}
         onBlur={onBlur}
         onKeyDown={onCardKeyDown}
@@ -252,6 +257,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
       >
         {compact && (
           <span className="margin-note__preview">
+            <ColorMark color={note.color} />
             {note.text ? <NoteText text={note.text} /> : (note.quote ?? (note.figure ? 'Figure' : null))}
           </span>
         )}
@@ -286,6 +292,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
             </div>
           )}
 
+          <ColorMeaningLabel color={note.color} />
           {note.figure && (
             <p className="figure-label">
               <Image aria-hidden="true" /> Figure

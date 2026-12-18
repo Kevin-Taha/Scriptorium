@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { MessageSquarePlus, Trash2 } from 'lucide-react';
+import { MessageSquarePlus, Tags, Trash2 } from 'lucide-react';
+import { openColorKeyDialog } from './colorKeyDialogStore';
 import { addNoteForHighlight, deleteHighlightWithUndo } from './highlightActions';
 import { highlightAt } from './highlightRects';
 import { useHighlightUiStore } from './highlightUi';
@@ -169,6 +170,18 @@ export function HighlightPopover() {
       >
         <MessageSquarePlus aria-hidden="true" />
         {hasNote ? 'Open note' : 'Add note'}
+      </button>
+      <button
+        type="button"
+        className="selection-popover__icon-button tooltip"
+        data-tooltip="Colour key"
+        aria-label="Edit colour key"
+        onClick={() => {
+          useHighlightUiStore.getState().closePopover();
+          openColorKeyDialog();
+        }}
+      >
+        <Tags aria-hidden="true" />
       </button>
       <button
         type="button"

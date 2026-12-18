@@ -4,7 +4,9 @@ import type { PDFDocumentProxy } from '@/lib/pdf/pdfjs';
 import type { Highlight, MarginNote } from '@/lib/types';
 import { FigurePreview } from './FigurePreview';
 import { deleteNoteWithUndo } from './noteActions';
-import { NOTE_COLOR_LABELS } from './noteColors';
+import { useColorMeaning } from './colorKeyStore';
+import { colorLabel } from './markIcons';
+import { ColorMeaningLabel } from './ColorMark';
 import { NoteSwatches } from './NoteSwatches';
 import { NoteText } from './NoteText';
 import { NoteTextField } from './NoteTextField';
@@ -38,6 +40,7 @@ export const ReviewNote = memo(function ReviewNote({
   onDeleteFocus,
 }: ReviewNoteProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const meaning = useColorMeaning(note.color);
   const quote = highlight?.text ?? note.quote;
   // The row's dot already shows the note's colour; the quote needs its own only for a highlight in another colour.
   const linkDot = highlight && highlight.color !== note.color;
@@ -69,7 +72,7 @@ export const ReviewNote = memo(function ReviewNote({
     .filter(Boolean)
     .join(' ');
   const subject = note.figure ? 'figure' : 'note';
-  const label = `${NOTE_COLOR_LABELS[note.color]} ${subject} on page ${note.page}${highlight ? ' (on a highlight)' : ''}`;
+  const label = `${colorLabel(note.color, meaning)} ${subject} on page ${note.page}${highlight ? ' (on a highlight)' : ''}`;
 
   return (
     <div
@@ -91,6 +94,7 @@ export const ReviewNote = memo(function ReviewNote({
     >
       <span className="review-note__dot" aria-hidden="true" />
       <div className="review-note__main">
+        <ColorMeaningLabel color={note.color} />
         {note.figure && <FigurePreview pdf={pdf} page={note.page} rect={note.figure} />}
         {quote && (
           <blockquote

@@ -426,3 +426,41 @@ describe('exportFileName', () => {
     expect(exportFileName('???')).toBe('Untitled — Notes.md');
   });
 });
+
+describe('colour meanings in the export', () => {
+  const highlight = {
+    id: 'h',
+    docId: 'book',
+    page: 2,
+    rects: [{ x: 0, y: 0.1, w: 1, h: 0.02 }],
+    text: 'Passage',
+    color: 'sky' as const,
+    createdAt: 0,
+    updatedAt: 0,
+  };
+  const note = {
+    id: 'n',
+    docId: 'book',
+    page: 1,
+    y: 0.2,
+    text: 'Why?',
+    color: 'rose' as const,
+    createdAt: 0,
+    updatedAt: 0,
+  };
+
+  it('labels named colours with their meaning and leaves the rest as they were', () => {
+    const markdown = notesToMarkdown({
+      title: 'Book',
+      notes: [note],
+      highlights: [highlight],
+      meanings: { sky: { icon: 'term' }, rose: { name: 'Open *question*' } },
+      exportedAt: 0,
+    });
+    expect(markdown).toContain('_(highlight, Key term)_');
+    expect(markdown).toContain('**Open \\*question\\***\n\nWhy?');
+    expect(
+      notesToMarkdown({ title: 'Book', notes: [note], highlights: [highlight], exportedAt: 0 }),
+    ).toContain('_(highlight, sky)_');
+  });
+});

@@ -3,6 +3,9 @@ import { contentHash } from '@/lib/hash';
 import { DB_NAME, resetDBForTests } from '@/lib/storage/db';
 import {
   deleteNote,
+  getColorKey,
+  onSharedColorKeyChange,
+  putColorKey,
   getDocument,
   getReadingState,
   listDocuments,
@@ -19,6 +22,7 @@ import type { BookData } from '@/lib/storage/repository';
 import { onBookDataMerged } from '@/lib/sync/apply';
 import { parseBackup, restoreBackup } from '@/lib/sync/backup';
 import { type BookFile, createBookFile, parseBookFile } from '@/lib/sync/bookFile';
+import { parseColorKeyFile, serializeColorKeyFile } from '@/lib/sync/colorKeyFile';
 import { getDevice, onDeviceRenamed, renameDevice, resetDeviceForTests } from '@/lib/sync/device';
 import type { LibraryDocument, MarginNote, ReadingState } from '@/lib/types';
 import { type EngineOptions, FolderSyncEngine, type FolderStore, type LinkedFolderRecord } from './engine';
@@ -798,5 +802,41 @@ describe('failures', () => {
     expect((await listDocuments()).map((d) => d.fileName)).toEqual(['Mechanics.pdf']);
     expect(useSyncStore.getState().status).toBe('idle');
     vi.mocked(console.warn).mockRestore();
+  });
+});
+
+describe('the colour key', () => {
+  const colorKey = (updatedAt: number, name: string) => ({
+    meanings: { amber: { icon: 'important' as const, name } },
+    updatedAt,
+  });
+  const keyPath = async (device?: string) =>
+    `.scriptorium/devices/${device ?? (await getDevice()).id}/colour-key.json`;
+
+  it('writes this device’s shared key and takes a newer one from another device', async () => {
+    const root = await textbooks('Mechanics.pdf');
+    await putColorKey(null, colorKey(10, 'Mine'));
+    const { engine } = await linkedEngine(root);
+    cleanups.push(onSharedColorKeyChange(() => engine.noteColorKeyChange()));
+    expect(parseColorKeyFile(await readText(root, await keyPath()))?.meanings.amber?.name).toBe('Mine');
+
+    await putColorKey(null, colorKey(20, 'Edited'));
+    await engine.flushWrites();
+    expect(parseColorKeyFile(await readText(root, await keyPath()))?.meanings.amber?.name).toBe('Edited');
+
+    await writeFile(root, await keyPath(LAPTOP.id), serializeColorKeyFile(LAPTOP, colorKey(30, 'Theirs')));
+    await engine.sync();
+    await engine.whenIdle();
+    expect((await getColorKey(null))?.meanings.amber?.name).toBe('Theirs');
+    expect(parseColorKeyFile(await readText(root, await keyPath()))?.meanings.amber?.name).toBe('Theirs');
+  });
+
+  it('syncs a book’s own key in its book file', async () => {
+    const root = await textbooks('Mechanics.pdf');
+    const id = await idOf('Mechanics.pdf');
+    await writeDeviceFile(root, id, { colorKey: colorKey(10, 'Theirs') });
+    await linkedEngine(root);
+    expect((await getColorKey(id))?.meanings.amber?.name).toBe('Theirs');
+    expect((await ownFile(root, id))?.data.colorKey?.meanings.amber?.name).toBe('Theirs');
   });
 });

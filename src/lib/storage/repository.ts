@@ -3,6 +3,7 @@ import {
   type AnnotationKind,
   type AppSettings,
   type Bookmark,
+  type ColorKey,
   type DocId,
   type Highlight,
   type LibraryDocument,
@@ -10,6 +11,7 @@ import {
   type ReadingState,
   type Tombstone,
 } from '../types';
+import { fingerprint, newerColorKey } from '../colorKey';
 import { nextStamp } from '../sync/clock';
 import { type FolderFileRecord, getDB } from './db';
 
@@ -96,10 +98,11 @@ export async function removeDocumentEntry(id: DocId): Promise<void> {
 export async function deleteDocument(id: DocId): Promise<void> {
   const db = await getDB();
   const tx = db.transaction(
-    ['documents', 'files', 'readingState', 'bookmarks', 'notes', 'highlights', 'tombstones'],
+    ['documents', 'files', 'readingState', 'bookmarks', 'notes', 'highlights', 'tombstones', 'meta'],
     'readwrite',
   );
   await Promise.all([
+    tx.objectStore('meta').delete(colorKeyName(id)),
     tx.objectStore('documents').delete(id),
     tx.objectStore('files').delete(id),
     tx.objectStore('readingState').delete(id),
@@ -221,6 +224,41 @@ export function deleteHighlight(id: string): Promise<void> {
   return deleteAnnotation('highlight', id);
 }
 
+// --------------------------------------------------------------- colour key
+
+const SHARED_COLOR_KEY = 'colorKey';
+const colorKeyName = (docId: DocId | null) => (docId ? `${SHARED_COLOR_KEY}:${docId}` : SHARED_COLOR_KEY);
+
+const sharedKeyListeners = new Set<() => void>();
+
+/** Notifies `listener` after the reader edits the shared colour key. Returns an unsubscribe. */
+export function onSharedColorKeyChange(listener: () => void): () => void {
+  sharedKeyListeners.add(listener);
+  return () => sharedKeyListeners.delete(listener);
+}
+
+/** A book's own colour key, or the shared one when `docId` is null. */
+export async function getColorKey(docId: DocId | null): Promise<ColorKey | undefined> {
+  return getMeta<ColorKey>(colorKeyName(docId));
+}
+
+export async function putColorKey(docId: DocId | null, key: ColorKey): Promise<void> {
+  await putMeta(colorKeyName(docId), key);
+  if (docId) emitChange(docId);
+  else for (const listener of sharedKeyListeners) listener();
+}
+
+/** Keeps whichever shared key is newer. Returns the stored key if `incoming` replaced it. */
+export async function mergeSharedColorKey(incoming: ColorKey): Promise<ColorKey | null> {
+  const tx = (await getDB()).transaction('meta', 'readwrite');
+  const current = (await tx.store.get(SHARED_COLOR_KEY)) as ColorKey | undefined;
+  const winner = newerColorKey(current, incoming)!;
+  const changed = !current || fingerprint(winner) !== fingerprint(current);
+  if (changed) await tx.store.put(winner, SHARED_COLOR_KEY);
+  await tx.done;
+  return changed ? winner : null;
+}
+
 // ------------------------------------------------- whole-book data (sync)
 
 /** Everything a reader has added to one book: the unit that sync and backups move around. */
@@ -230,20 +268,23 @@ export interface BookData {
   bookmarks: Bookmark[];
   tombstones: Tombstone[];
   progress?: ReadingState;
+  /** The book's own colour key, if it was ever given one. */
+  colorKey?: ColorKey;
 }
 
 export async function getBookData(docId: DocId): Promise<BookData> {
   const db = await getDB();
-  const tx = db.transaction(['notes', 'highlights', 'bookmarks', 'tombstones', 'readingState']);
-  const [notes, highlights, bookmarks, tombstones, progress] = await Promise.all([
+  const tx = db.transaction(['notes', 'highlights', 'bookmarks', 'tombstones', 'readingState', 'meta']);
+  const [notes, highlights, bookmarks, tombstones, progress, colorKey] = await Promise.all([
     tx.objectStore('notes').index('docId').getAll(docId),
     tx.objectStore('highlights').index('docId').getAll(docId),
     tx.objectStore('bookmarks').index('docId').getAll(docId),
     tx.objectStore('tombstones').index('docId').getAll(docId),
     tx.objectStore('readingState').get(docId),
+    tx.objectStore('meta').get(colorKeyName(docId)) as Promise<ColorKey | undefined>,
   ]);
   await tx.done;
-  return { notes, highlights, bookmarks, tombstones, progress };
+  return { notes, highlights, bookmarks, tombstones, progress, ...(colorKey && { colorKey }) };
 }
 
 /**
@@ -259,15 +300,19 @@ export async function updateBookData(
 ): Promise<BookData | null> {
   const db = await getDB();
   const stores = ['notes', 'highlights', 'bookmarks', 'tombstones'] as const;
-  const tx = db.transaction(['notes', 'highlights', 'bookmarks', 'tombstones', 'readingState'], 'readwrite');
-  const [notes, highlights, bookmarks, tombstones, progress] = await Promise.all([
+  const tx = db.transaction(
+    ['notes', 'highlights', 'bookmarks', 'tombstones', 'readingState', 'meta'],
+    'readwrite',
+  );
+  const [notes, highlights, bookmarks, tombstones, progress, colorKey] = await Promise.all([
     tx.objectStore('notes').index('docId').getAll(docId),
     tx.objectStore('highlights').index('docId').getAll(docId),
     tx.objectStore('bookmarks').index('docId').getAll(docId),
     tx.objectStore('tombstones').index('docId').getAll(docId),
     tx.objectStore('readingState').get(docId),
+    tx.objectStore('meta').get(colorKeyName(docId)) as Promise<ColorKey | undefined>,
   ]);
-  const next = update({ notes, highlights, bookmarks, tombstones, progress });
+  const next = update({ notes, highlights, bookmarks, tombstones, progress, ...(colorKey && { colorKey }) });
   if (!next) {
     await tx.done;
     return null;
@@ -285,6 +330,7 @@ export async function updateBookData(
   for (const bookmark of next.bookmarks) writes.push(tx.objectStore('bookmarks').put(bookmark));
   for (const tombstone of next.tombstones) writes.push(tx.objectStore('tombstones').put(tombstone));
   if (next.progress) writes.push(tx.objectStore('readingState').put(next.progress));
+  if (next.colorKey) writes.push(tx.objectStore('meta').put(next.colorKey, colorKeyName(docId)));
   await Promise.all([...writes, tx.done]);
   return next;
 }
@@ -340,6 +386,9 @@ export async function listDocIdsWithData(): Promise<DocId[]> {
     for (const record of await db.getAll(name)) ids.add(record.docId);
   }
   for (const key of await db.getAllKeys('readingState')) ids.add(key);
+  const prefix = `${SHARED_COLOR_KEY}:`;
+  for (const key of await db.getAllKeys('meta'))
+    if (key.startsWith(prefix)) ids.add(key.slice(prefix.length));
   return [...ids];
 }
 

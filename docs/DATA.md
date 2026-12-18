@@ -64,6 +64,7 @@ Textbooks/                         ← the folder you linked
     devices/
       <device id>/
         <book id>.json             ← one device's view of one book's annotations
+        colour-key.json            ← that device's copy of the shared colour key
 ```
 
 - **Book ids** are the SHA-256 hash of the PDF's bytes. Moving or renaming a PDF keeps its
@@ -90,6 +91,10 @@ Every device merges all device files for a book:
   continues from there and says where it came from.
 - Merging is commutative and idempotent, so devices converge no matter how late or in which
   order the cloud service delivers files. Ties are broken deterministically.
+
+The **colour key** (what each note colour means) is merged as a whole: the most recently edited
+key wins. The shared key has its own file per device; a book's own key travels in its book file.
+Both are included in backups. Versions of Scriptorium without colour keys ignore them.
 
 Device clocks decide "most recent"; a device whose clock is far off can win or lose edits it
 shouldn't. Removing a book from the library on one device does not delete its notes from the

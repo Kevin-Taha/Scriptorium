@@ -136,6 +136,24 @@
   transform: scale(1.12);
 }
 
+/* A colour with a meaning shows its icon inside the dot. */
+.selection-popover__swatch[data-marked] {
+  grid-template-areas: 'dot';
+}
+.selection-popover__swatch[data-marked]::before {
+  grid-area: dot;
+  width: 18px;
+  height: 18px;
+}
+.selection-popover__swatch .color-mark {
+  grid-area: dot;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  color: var(--color-float-bg);
+  stroke-width: 2.5;
+}
+
 /* The colour `H` will use. */
 .selection-popover__swatch.is-last::before {
   box-shadow:

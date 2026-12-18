@@ -1,7 +1,14 @@
+import { parseColorKey } from '../colorKey';
 import type { BookData } from '../storage/repository';
-import { getBookData, getDocument, listDocIdsWithData, listDocuments } from '../storage/repository';
-import type { DocId } from '../types';
-import { mergeIntoLibrary } from './apply';
+import {
+  getBookData,
+  getColorKey,
+  getDocument,
+  listDocIdsWithData,
+  listDocuments,
+} from '../storage/repository';
+import type { ColorKey, DocId } from '../types';
+import { mergeIntoLibrary, mergeSharedKeyIntoLibrary } from './apply';
 import { type BookInfo, bookInfoOf, type DeviceInfo, parseBookData, parseBookInfo } from './bookFile';
 import { getDevice } from './device';
 import { isEmptyBookData } from './merge';
@@ -22,6 +29,8 @@ export interface LibraryBackup {
   exportedAt: number;
   device: DeviceInfo;
   books: { book: BookInfo; data: BookData }[];
+  /** The colour key shared by all books; absent in older backups. */
+  colorKey?: ColorKey;
 }
 
 export async function buildBackup(now = Date.now()): Promise<LibraryBackup> {
@@ -37,12 +46,14 @@ export async function buildBackup(now = Date.now()): Promise<LibraryBackup> {
       data,
     });
   }
+  const colorKey = await getColorKey(null);
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: now,
     device: await getDevice(),
     books,
+    ...(colorKey && { colorKey }),
   };
 }
 
@@ -66,6 +77,8 @@ export interface RestoreSummary {
   updated: number;
   /** Books with annotations whose PDF isn't in this library yet. */
   missing: BookInfo[];
+  /** The shared colour key on this device was replaced by the backup's newer one. */
+  colorKey?: true;
 }
 
 /** Validates a parsed backup file. Throws `BackupFormatError` for anything else. */
@@ -86,12 +99,14 @@ export function parseBackup(value: unknown): LibraryBackup {
     books.push({ book, data: parseBookData((entry as Record<string, unknown>).data, book.id) });
   }
   const device = (v.device ?? {}) as Partial<DeviceInfo>;
+  const colorKey = parseColorKey(v.colorKey);
   return {
     format: BACKUP_FORMAT,
     version: v.version,
     exportedAt: typeof v.exportedAt === 'number' ? v.exportedAt : 0,
     device: { id: String(device.id ?? ''), name: String(device.name ?? 'Unknown device') },
     books,
+    ...(colorKey && { colorKey }),
   };
 }
 
@@ -103,7 +118,8 @@ export async function restoreBackup(backup: LibraryBackup): Promise<RestoreSumma
     if (await mergeIntoLibrary(book.id, [data])) updated++;
     if (!(await getDocument(book.id)) && !isEmptyBookData(data)) missing.push(book);
   }
-  return { books: backup.books.length, updated, missing };
+  const keyChanged = backup.colorKey ? await mergeSharedKeyIntoLibrary(backup.colorKey) : false;
+  return { books: backup.books.length, updated, missing, ...(keyChanged && { colorKey: true }) };
 }
 
 /** Reads, validates and restores a backup file chosen by the reader. */
