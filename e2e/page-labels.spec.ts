@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { LABELLED_FIXTURE_PDF } from './support/paths';
+import { LABELED_FIXTURE_PDF } from './support/paths';
 import { addNote, importFixture } from './support/reader';
 
-test.beforeEach(async ({ page }) => importFixture(page, LABELLED_FIXTURE_PDF));
+test.beforeEach(async ({ page }) => importFixture(page, LABELED_FIXTURE_PDF));
 
 test('printed labels and explicit PDF page numbers navigate to different pages', async ({ page }) => {
   const field = page.locator('#page-field');
@@ -35,9 +35,9 @@ test('outline, bookmark and review show printed page labels', async ({ page }) =
   await page.keyboard.press('b');
   await page.getByRole('tab', { name: 'Bookmarks' }).click();
   await expect(page.locator('.bookmark-list__page')).toHaveText('5');
-  await addNote(page, 'Labelled page note');
+  await addNote(page, 'Labeled page note');
   await page.locator('.reader__viewport').focus();
   await page.keyboard.press('Shift+R');
   await expect(page.locator('.review-row__page')).toHaveText('Page 5');
-  await expect(page.locator('.review-row')).toContainText('Labelled page note');
+  await expect(page.locator('.review-row')).toContainText('Labeled page note');
 });

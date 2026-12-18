@@ -75,7 +75,8 @@ export const useColorKeyStore = create<ColorKeyState>()((set, get) => {
     setOwnKey(own) {
       const { shared, book } = get();
       if (own === bookHasOwnKey(get())) return;
-      const meanings = book?.meanings ?? shared?.meanings ?? {};
+      // A key of its own starts from the one kept for this book, if it holds anything.
+      const meanings = book && hasAnyMeaning(book.meanings) ? book.meanings : (shared?.meanings ?? {});
       saveBook({ meanings, updatedAt: nextStamp(book?.updatedAt), ...(!own && { followsShared: true }) });
     },
   };

@@ -45,12 +45,12 @@ export function placeWords(item: ItemLike, chars: readonly DrawnChar[]): WordSpa
   onLine.sort((left, right) => left.from - right.from);
 
   const wanted = item.str.replace(/\s+/g, '');
-  const found = wanted
-    ? onLine
-        .map((drawn) => drawn.char)
-        .join('')
-        .indexOf(wanted)
-    : -1;
+  const line = onLine.map((drawn) => drawn.char).join('');
+  // Neighbors within the slack can spell the same thing: take the match starting nearest the item.
+  let found = -1;
+  for (let at = wanted ? line.indexOf(wanted) : -1; at >= 0; at = line.indexOf(wanted, at + 1)) {
+    if (found < 0 || Math.abs(onLine[at].from) < Math.abs(onLine[found].from)) found = at;
+  }
   // Offsets below count UTF-16 units, so every drawn character must be one unit.
   if (found < 0 || onLine.some((drawn) => drawn.char.length !== 1)) return null;
 

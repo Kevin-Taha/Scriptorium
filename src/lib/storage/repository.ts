@@ -337,8 +337,8 @@ export async function updateBookData(
 
 /**
  * Starts a book over: deletes its notes, highlights and bookmarks, returns the
- * reading position to the first page and marks the book as not opened yet. The
- * book, its contents and the zoom level stay.
+ * reading position to the first page, clears the book's own color key and marks
+ * the book as not opened yet. The book, its contents and the zoom level stay.
  *
  * Folder sync merges devices' data, so the reset has to outrank what other
  * devices still hold: every deletion leaves a tombstone, and the position is
@@ -349,7 +349,7 @@ export async function updateBookData(
 export async function resetBookProgress(docId: DocId, deviceId?: string): Promise<void> {
   const db = await getDB();
   const tx = db.transaction(
-    ['documents', 'readingState', 'notes', 'highlights', 'bookmarks', 'tombstones'],
+    ['documents', 'readingState', 'notes', 'highlights', 'bookmarks', 'tombstones', 'meta'],
     'readwrite',
   );
   const writes: Promise<unknown>[] = [];
@@ -371,6 +371,14 @@ export async function resetBookProgress(docId: DocId, deviceId?: string): Promis
         deviceId,
       }),
     );
+  }
+  // A book's own color key goes too. An emptied, newer key (rather than none) stops another device's
+  // older copy from bringing it back. The key shared by all books is not this book's to clear.
+  const meta = tx.objectStore('meta');
+  const key = (await meta.get(colorKeyName(docId))) as ColorKey | undefined;
+  if (key) {
+    const cleared: ColorKey = { meanings: {}, followsShared: true, updatedAt: nextStamp(key.updatedAt) };
+    writes.push(meta.put(cleared, colorKeyName(docId)));
   }
   const doc = await tx.objectStore('documents').get(docId);
   if (doc) writes.push(tx.objectStore('documents').put({ ...doc, lastOpenedAt: 0 }));

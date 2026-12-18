@@ -1,5 +1,4 @@
 import { TextLayer, type PageViewport, type RenderTask } from 'pdfjs-dist';
-import type { TextContent } from 'pdfjs-dist/types/src/display/api';
 import { pageCanvasContext } from '@/lib/pdf/canvas';
 import { resolveDestination } from '@/lib/pdf/outline';
 import type { PDFDocumentProxy, PDFPageProxy } from '@/lib/pdf/pdfjs';
@@ -33,6 +32,8 @@ interface Job {
   cancelled: boolean;
   renderTask: RenderTask | null;
 }
+
+type TextContent = Awaited<ReturnType<PDFPageProxy['getTextContent']>>;
 
 interface PageSlot {
   page: number;

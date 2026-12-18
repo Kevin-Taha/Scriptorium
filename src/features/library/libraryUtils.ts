@@ -21,11 +21,13 @@ export interface AnnotationCounts {
   notes: number;
   highlights: number;
   bookmarks: number;
+  /** Whether the book has meanings of its own for the colors. */
+  ownColorKey?: boolean;
 }
 
 /** What the "Reset progress" dialog says will be lost, built from what the book really holds. */
 export function describeReset(
-  { notes, highlights, bookmarks }: AnnotationCounts,
+  { notes, highlights, bookmarks, ownColorKey }: AnnotationCounts,
   folderLinked: boolean,
 ): string {
   const lost = (
@@ -37,6 +39,7 @@ export function describeReset(
   )
     .filter(([count]) => count > 0)
     .map(([count, noun]) => `${count} ${noun}${count === 1 ? '' : 's'}`);
+  if (ownColorKey) lost.push('its own color key');
   const list = lost.length > 1 ? `${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}` : lost[0];
   const text = list
     ? `This returns you to the start and deletes ${list}. The book stays in your library. This can’t be undone.`

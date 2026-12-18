@@ -33,7 +33,7 @@ export async function openAppearance(page: Page): Promise<Locator> {
   return menu;
 }
 
-/** One step of zoom in from the Appearance menu, which is closed again afterwards. */
+/** One step of zoom in from the Appearance menu, which is closed again afterward. */
 export async function zoomIn(page: Page): Promise<void> {
   const menu = await openAppearance(page);
   await menu.getByRole('button', { name: 'Zoom in', exact: true }).click();

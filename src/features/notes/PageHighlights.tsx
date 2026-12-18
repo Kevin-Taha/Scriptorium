@@ -4,7 +4,7 @@ import { useColorMeanings } from './colorKeyStore';
 import { ColorMark } from './ColorMark';
 import { pageMarks } from './pageMarks';
 import type { PageSize } from '../reader/Viewer';
-import { useIsHighlightEmphasised, useIsHighlightPulsing } from './highlightUi';
+import { useIsHighlightEmphasized, useIsHighlightPulsing } from './highlightUi';
 import { useHighlightsForPage } from './highlightsStore';
 import './highlights.css';
 
@@ -35,9 +35,9 @@ export function PageHighlights({ page, size }: { page: number; size: PageSize })
 }
 
 const PageHighlight = memo(function PageHighlight({ highlight }: { highlight: Highlight }) {
-  const emphasised = useIsHighlightEmphasised(highlight.id);
+  const emphasized = useIsHighlightEmphasized(highlight.id);
   const pulsing = useIsHighlightPulsing(highlight.id);
-  const className = `page-highlight${emphasised ? ' is-emphasised' : ''}${pulsing ? ' is-pulsing' : ''}`;
+  const className = `page-highlight${emphasized ? ' is-emphasized' : ''}${pulsing ? ' is-pulsing' : ''}`;
 
   return highlight.rects.map((rect, index) => (
     <span

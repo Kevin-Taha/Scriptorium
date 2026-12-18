@@ -240,7 +240,7 @@ describe('printed labels in navigation', () => {
 });
 
 describe('bookmark ribbon', () => {
-  it('bookmarks and unbookmarks its own page, labelled by the printed page number', () => {
+  it('bookmarks and unbookmarks its own page, labeled by the printed page number', () => {
     useReaderStore.setState({ pageLabels: ['i', 'ii', 'iii'] });
     useBookmarksStore.setState({ docId: 'd', bookmarks: [], loaded: true });
     const { container } = render(<BookmarkRibbon page={2} />);

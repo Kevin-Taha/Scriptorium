@@ -153,7 +153,7 @@ export interface Highlight {
   docId: DocId;
   page: number;
   rects: HighlightRect[];
-  /** The highlighted passage, whitespace-normalised. */
+  /** The highlighted passage, whitespace-normalized. */
   text: string;
   color: NoteColor;
   createdAt: number;

@@ -14,7 +14,7 @@ import type { Bookmark, Highlight, MarginNote, ReadingState, Tombstone } from '.
 
 type Versioned = { id: string };
 
-/** JSON with object keys sorted, so equal data always serialises identically. */
+/** JSON with object keys sorted, so equal data always serializes identically. */
 export function stableStringify(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)

@@ -14,7 +14,7 @@ export interface MarkdownExportInput {
   /** Printed page labels (index = page - 1); page numbers are used when absent. */
   pageLabels?: readonly string[] | null;
   exportedAt: Date | number;
-  /** What the reader's colors mean; named colors are labelled with their meaning. */
+  /** What the reader's colors mean; named colors are labeled with their meaning. */
   meanings?: ColorMeanings;
 }
 

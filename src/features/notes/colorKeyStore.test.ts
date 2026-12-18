@@ -55,14 +55,13 @@ describe('the color key', () => {
     expect(currentMeanings().amber?.name).toBe('Character');
   });
 
-  it('survives a progress reset, is deleted with its book, and travels in backups', async () => {
+  it('is deleted with its book and travels in backups', async () => {
     store.getState().setMeaning('amber', { name: 'Everywhere' });
     store.getState().setOwnKey(true);
     store.getState().setMeaning('amber', { name: 'Here' });
     await vi.waitFor(async () =>
       expect((await getBookData(BOOK)).colorKey?.meanings.amber?.name).toBe('Here'),
     );
-    await resetBookProgress(BOOK);
     expect(await listDocIdsWithData()).toContain(BOOK);
 
     const backup = parseBackup(JSON.parse(JSON.stringify(await buildBackup())));
@@ -72,5 +71,25 @@ describe('the color key', () => {
     await restoreBackup(backup);
     expect((await getColorKey(BOOK))?.meanings.amber?.name).toBe('Here');
     expect((await getColorKey(null))?.meanings.amber?.name).toBe('Everywhere');
+  });
+
+  it('is cleared by a progress reset, leaving the shared key', async () => {
+    store.getState().setMeaning('amber', { name: 'Everywhere' });
+    store.getState().setOwnKey(true);
+    store.getState().setMeaning('amber', { name: 'Here' });
+    await vi.waitFor(async () => expect((await getColorKey(BOOK))?.meanings.amber?.name).toBe('Here'));
+    const before = (await getColorKey(BOOK))!;
+
+    await resetBookProgress(BOOK);
+    const after = (await getColorKey(BOOK))!;
+    expect(after).toMatchObject({ meanings: {}, followsShared: true });
+    // Newer than the old key, so a copy of that elsewhere can't bring it back.
+    expect(after.updatedAt).toBeGreaterThan(before.updatedAt);
+    expect((await getColorKey(null))?.meanings.amber?.name).toBe('Everywhere');
+
+    // A new key of its own starts from the shared one again.
+    useColorKeyStore.setState({ book: after });
+    store.getState().setOwnKey(true);
+    expect(currentMeanings().amber?.name).toBe('Everywhere');
   });
 });

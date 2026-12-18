@@ -94,7 +94,7 @@ describe('lookUpWord', () => {
     );
   });
 
-  it('tries lower case when a capitalised word has no English entry', async () => {
+  it('tries lower case when a capitalized word has no English entry', async () => {
     fetchMock.mockImplementation(async (url) =>
       String(url).includes('/Impulse') ? new Response('', { status: 404 }) : json(IMPULSE),
     );

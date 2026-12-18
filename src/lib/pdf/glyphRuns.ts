@@ -73,11 +73,13 @@ const asMatrix = (value: ArrayLike<number>): Matrix => [
 /**
  * @param ops pdf.js's `OPS` table.
  * @param getFont resolves the font name used by `setFont`; may return nothing for unknown fonts.
+ * @param normalize the normalization pdf.js applies to text items (its `normalizeUnicode`).
  */
 export function readDrawnChars(
   list: OperatorListLike,
   ops: Record<string, number>,
   getFont: (name: string) => FontLike | null | undefined,
+  normalize: (text: string) => string,
 ): DrawnChar[] {
   const chars: DrawnChar[] = [];
   const stack: TextState[] = [];
@@ -136,7 +138,7 @@ export function readDrawnChars(
       const spacing = (glyph.isSpace ? state.wordSpacing : 0) + state.charSpacing;
       const width = glyph.width * scale;
       // A ligature shares its width evenly between the letters it stands for.
-      const letters = Array.from(glyph.unicode.normalize('NFKC'));
+      const letters = Array.from(normalize(glyph.unicode));
       letters.forEach((char, i) => {
         const [x, y] = at(advance + (width * i) / letters.length);
         const [endX, endY] = at(advance + (width * (i + 1)) / letters.length);

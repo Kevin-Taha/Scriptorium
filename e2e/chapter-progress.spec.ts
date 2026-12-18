@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFRef } from 'pdf-lib';
-import { LABELLED_FIXTURE_PDF } from './support/paths';
+import { LABELED_FIXTURE_PDF } from './support/paths';
 import { goToPage, importFixture } from './support/reader';
 
 interface OutlineNode {
@@ -81,7 +81,7 @@ test('chapter strip describes progress, jumps with history, and can be disabled'
 });
 
 test('printed labels and keyboard focus are reflected in the strip', async ({ page }) => {
-  await importFixture(page, LABELLED_FIXTURE_PDF);
+  await importFixture(page, LABELED_FIXTURE_PDF);
   const strip = page.getByRole('group', { name: 'Chapters' });
   const segments = strip.getByRole('button');
   await expect(segments.nth(0)).toHaveAccessibleName('Front matter · pp. i–ii · 1 page left');

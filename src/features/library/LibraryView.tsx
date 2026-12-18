@@ -234,10 +234,15 @@ export function LibraryView() {
   const askReset = async (doc: LibraryDocument, opener: HTMLButtonElement | null) => {
     dialogOpener.current = opener;
     try {
-      const { notes, highlights, bookmarks } = await getBookData(doc.id);
+      const { notes, highlights, bookmarks, colorKey } = await getBookData(doc.id);
       setResetting({
         doc,
-        counts: { notes: notes.length, highlights: highlights.length, bookmarks: bookmarks.length },
+        counts: {
+          notes: notes.length,
+          highlights: highlights.length,
+          bookmarks: bookmarks.length,
+          ownColorKey: Object.keys(colorKey?.meanings ?? {}).length > 0,
+        },
       });
     } catch {
       showToast('Couldn’t read this book’s notes. Please try again.', { tone: 'error' });

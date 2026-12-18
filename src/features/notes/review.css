@@ -363,7 +363,7 @@
   .review-more__panel > .review__export .review__export-label {
     display: inline;
   }
-  /* Tooltips would spill out of the menu; every control here is labelled for touch already. */
+  /* Tooltips would spill out of the menu; every control here is labeled for touch already. */
   .review-more__panel .tooltip::after {
     display: none;
   }

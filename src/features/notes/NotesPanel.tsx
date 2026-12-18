@@ -120,12 +120,8 @@ function ColorKeyLegend() {
   const meanings = useColorMeanings();
   const named = NOTE_COLORS.filter((color) => meanings[color]);
   return (
-    <button
-      type="button"
-      className="notes-panel__key"
-      aria-label="Edit color key"
-      onClick={openColorKeyDialog}
-    >
+    <button type="button" className="notes-panel__key" onClick={openColorKeyDialog}>
+      <span className="visually-hidden">Edit color key: </span>
       {hasAnyMeaning(meanings) ? (
         named.map((color) => (
           <span key={color} className="notes-panel__key-entry" data-note-color={color}>

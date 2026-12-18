@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { FIXTURE_PDF, LABELLED_FIXTURE_PDF } from './support/paths';
+import { FIXTURE_PDF, LABELED_FIXTURE_PDF } from './support/paths';
 import { backToLibrary, goToPage, importFixture, waitForProgressSave } from './support/reader';
 
 const TABLET = { width: 820, height: 1180 };
@@ -212,7 +212,7 @@ test.describe('phone', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await importFixture(page, LABELLED_FIXTURE_PDF);
+    await importFixture(page, LABELED_FIXTURE_PDF);
     await expectToolbarFits(page);
     await expect(page.locator('#page-field')).toBeVisible();
 

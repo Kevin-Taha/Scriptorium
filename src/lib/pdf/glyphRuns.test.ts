@@ -35,6 +35,7 @@ function read(...calls: [string, ...unknown[]][]) {
     { fnArray: calls.map(([name]) => OPS[name]), argsArray: calls.map(([, ...args]) => args) },
     OPS,
     () => ({ fontMatrix: [0.001, 0, 0, 0.001, 0, 0] }),
+    (text) => text.replace('\ufb01', 'fi'),
   );
 }
 
@@ -82,6 +83,11 @@ describe('readDrawnChars', () => {
     ]);
   });
 
+  it('keeps characters pdf.js leaves alone, such as an ellipsis', () => {
+    const chars = read(['beginText'], ['setFont', 'f', 10], ['showText', glyphs('\u2026')]);
+    expect(chars.map((c) => c.char)).toEqual(['\u2026']);
+  });
+
   it('splits a ligature into its letters', () => {
     const chars = read(['beginText'], ['setFont', 'f', 10], ['showText', glyphs('\ufb01', 1000)]);
     expect(chars.map((c) => [c.char, c.x, c.endX])).toEqual([
@@ -99,6 +105,12 @@ describe('placeWords', () => {
       { start: 0, end: 2, from: 0, to: 10 / 28 },
       { start: 3, end: 5, from: 18 / 28, to: 1 },
     ]);
+  });
+
+  it('takes the match nearest the item, not an identical neighbor', () => {
+    const twice = read(['beginText'], ['setFont', 'f', 10], ['showText', glyphs('aa')]);
+    const second = { str: 'a', transform: [10, 0, 0, 10, 5, 0], width: 5, height: 10 };
+    expect(placeWords(second, twice)).toEqual([{ start: 0, end: 1, from: 0, to: 1 }]);
   });
 
   it('leaves an item alone when the drawn characters do not account for it', () => {

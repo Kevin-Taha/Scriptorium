@@ -40,8 +40,8 @@ export const useHighlightUiStore = create<HighlightUiState>()((set) => ({
   },
 }));
 
-/** Whether a highlight should look emphasised: hovered, its note hovered, or its popover open. */
-export function useIsHighlightEmphasised(id: string): boolean {
+/** Whether a highlight should look emphasized: hovered, its note hovered, or its popover open. */
+export function useIsHighlightEmphasized(id: string): boolean {
   return useHighlightUiStore((s) => s.hoverId === id || s.linkedHoverId === id || s.activeId === id);
 }
 

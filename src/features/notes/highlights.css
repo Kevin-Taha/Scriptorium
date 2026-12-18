@@ -49,7 +49,7 @@
     box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.page-highlight.is-emphasised {
+.page-highlight.is-emphasized {
   --highlight-fill: color-mix(in srgb, var(--note-border) 72%, var(--note-dot));
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--note-dot) 55%, transparent);
 }
@@ -80,7 +80,7 @@
   --highlight-fill: color-mix(in srgb, var(--note-dot) 52%, var(--page-sheet-bg));
 }
 
-[data-theme='dark'] .page-highlight.is-emphasised {
+[data-theme='dark'] .page-highlight.is-emphasized {
   --highlight-fill: color-mix(in srgb, var(--note-dot) 68%, var(--page-sheet-bg));
 }
 
@@ -90,7 +90,7 @@
   mix-blend-mode: screen;
 }
 
-[data-theme='dark'] .invert-pages .page-highlight.is-emphasised {
+[data-theme='dark'] .invert-pages .page-highlight.is-emphasized {
   --highlight-fill: color-mix(in srgb, var(--note-dot) 68%, transparent);
 }
 
@@ -166,10 +166,6 @@
   width: 1px;
   margin: 6px 2px;
   background: var(--color-float-border);
-}
-
-.selection-popover__highlight .kbd {
-  margin-left: var(--space-1);
 }
 
 /* ---- Highlight popover (click a highlight) ------------------------------------- */

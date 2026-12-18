@@ -506,7 +506,7 @@ describe('other devices’ files', () => {
     expect(await getReadingState(id)).toEqual(start);
     expect((await getDocument(id))?.lastOpenedAt).toBe(3_000);
 
-    // Reading from the same device afterwards does bring the book up again.
+    // Reading from the same device afterward does bring the book up again.
     await writeDeviceFile(root, id, { progress: progress(id, 5, 12_000, LAPTOP.id) });
     await engine.sync();
     expect((await getDocument(id))?.lastOpenedAt).toBe(12_000);
@@ -829,6 +829,25 @@ describe('the color key', () => {
     await engine.whenIdle();
     expect((await getColorKey(null))?.meanings.amber?.name).toBe('Theirs');
     expect(parseColorKeyFile(await readText(root, await keyPath()))?.meanings.amber?.name).toBe('Theirs');
+  });
+
+  it('still writes books when the key file cannot be written', async () => {
+    const root = await textbooks('Mechanics.pdf');
+    const id = await idOf('Mechanics.pdf');
+    const { engine } = await linkedEngine(root);
+    await writeFile(root, await keyPath(), '{}');
+    (await getFileHandle(root, await keyPath())).createWritable = async () => {
+      throw new DOMException('busy', 'NoModificationAllowedError');
+    };
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await putColorKey(null, colorKey(10, 'Mine'));
+    await putColorKey(id, colorKey(10, 'This book'));
+    engine.noteColorKeyChange();
+    engine.noteLocalChange(id);
+    await engine.flushWrites();
+    expect((await ownFile(root, id))?.data.colorKey?.meanings.amber?.name).toBe('This book');
+    vi.mocked(console.error).mockRestore();
   });
 
   it('syncs a book’s own key in its book file', async () => {

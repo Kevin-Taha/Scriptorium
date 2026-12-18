@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goToPage, importFixture, waitForProgressSave } from './support/reader';
+import { backToLibrary, goToPage, importFixture, waitForProgressSave } from './support/reader';
 
 test.beforeEach(async ({ page }) => importFixture(page));
 
@@ -114,3 +114,45 @@ for (const width of [1280, 375]) {
     await expect(page.getByRole('dialog', { name: 'Color key' })).toBeVisible();
   });
 }
+
+test('one Esc closes the key opened from a highlight', async ({ page }) => {
+  await goToPage(page, 3);
+  await highlightPhrase(page, 'Highlight Amber');
+  await page
+    .locator('.page-sheet[data-page="3"] .textLayer span')
+    .filter({ hasText: PHRASE })
+    .first()
+    .click();
+  const toolbar = page.getByRole('toolbar', { name: 'Highlight actions' });
+  await toolbar.getByRole('button', { name: 'Edit color key' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Color key' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('Reset progress clears the book’s own key and keeps the shared one', async ({ page }) => {
+  await openFromGoTo(page);
+  const dialog = page.getByRole('dialog', { name: 'Color key' });
+  const amber = dialog.getByRole('textbox', { name: 'Meaning of amber' });
+  await amber.fill('Everywhere');
+  await dialog.getByRole('radio', { name: 'This book’s own key' }).click();
+  await amber.fill('Only here');
+  await page.keyboard.press('Escape');
+
+  await backToLibrary(page);
+  await page.getByRole('button', { name: /^More options for/ }).click();
+  await page.getByRole('button', { name: 'Reset progress…' }).click();
+  const confirm = page.getByRole('dialog', { name: /Reset/ });
+  await expect(confirm).toContainText('its own color key');
+  await confirm.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(confirm).toBeHidden();
+
+  await page
+    .locator('.book-card')
+    .getByRole('button', { name: /^Open / })
+    .click();
+  await openFromGoTo(page);
+  await expect(amber).toHaveValue('Everywhere');
+  await expect(dialog.getByRole('radio', { name: 'Shared key' })).toBeChecked();
+});

@@ -1,7 +1,6 @@
 import type { NoteColor } from '@/lib/types';
 import { useColorMeaning } from './colorKeyStore';
-import { meaningName } from './markIcons';
-import { MARKS } from './markIcons';
+import { MARKS, meaningName } from './markIcons';
 import './colorKey.css';
 
 /** The icon given to a color, or `fallback` (usually a dot) when it has none. Decorative. */

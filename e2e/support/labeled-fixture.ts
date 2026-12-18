@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { PDFDocument, PDFName } from 'pdf-lib';
 
-export async function generateLabelledFixture(source: string, destination: string): Promise<void> {
+export async function generateLabeledFixture(source: string, destination: string): Promise<void> {
   const document = await PDFDocument.load(await readFile(source), { updateMetadata: false });
   document.catalog.set(
     PDFName.of('PageLabels'),

@@ -148,7 +148,7 @@
   font-size: var(--font-size-sm);
   border-radius: var(--radius-full);
 }
-.color-key__choice--labelled {
+.color-key__choice--labeled {
   padding: 0 var(--space-3);
   background: var(--color-surface-raised);
 }

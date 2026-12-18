@@ -34,11 +34,12 @@ back to the original page.
 
 ## Color key
 
-Give the five colors a meaning: an icon, a name, or both, such as a star for *Important* or a book for
-*Key term*. Choose **Edit color key** from Go to (<kbd>G</kbd>), the Notes sidebar, a highlight or the
-notes review. The meaning then shows on swatches, beside highlighted lines in the page margin, on
-notes, in review filters and in Markdown exports. One key is shared by all your books, and any book
-can have its own instead.
+Give the five colors a meaning: an icon, a name, or both, such as a star for *Important* or a book
+for *Key term*. Open the key with the tag button beside the colors when you select text, click a
+highlight or write a note, from the Notes sidebar or the notes review, or choose **Edit color key**
+from Go to (<kbd>G</kbd>). The meaning then shows on swatches, beside highlighted lines in the page
+margin, on notes, in review filters and in Markdown exports. One key is shared by all your books,
+and any book can have its own instead.
 
 ## Review your notes
 

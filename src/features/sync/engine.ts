@@ -148,7 +148,7 @@ const HASH_CONCURRENCY = 3;
 /**
  * Keeps the library in step with a linked folder: finds the PDFs in it, adds
  * them to the library, and exchanges annotations with other devices through
- * `.scriptorium/devices/<device>/<book>.json`. Every pass is serialised with
+ * `.scriptorium/devices/<device>/<book>.json`. Every pass is serialized with
  * every write, and nothing here throws to callers: failures land in the sync
  * store's `status` and `error`.
  */
@@ -792,8 +792,6 @@ export class FolderSyncEngine implements FolderAccess {
     device: DeviceInfo,
     generation: number,
   ): Promise<void> {
-    if (this.keyDirty) await this.writeColorKey(syncDir, device, generation);
-    if (this.dirty.size === 0) return;
     const ids = [...this.dirty].sort();
     this.dirty.clear();
     let deviceDir: FsDirectoryHandle | null = null;
@@ -809,6 +807,8 @@ export class FolderSyncEngine implements FolderAccess {
         throw error;
       }
     }
+    // Last, so a key file that can't be written never holds the books back.
+    if (this.keyDirty) await this.writeColorKey(syncDir, device, generation);
   }
 
   private hasPendingWrites(): boolean {

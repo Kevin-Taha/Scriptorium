@@ -112,7 +112,7 @@ function Dialog() {
           >
             Use a suggested key
           </button>
-          <span>You can change any of it afterwards.</span>
+          <span>You can change any of it afterward.</span>
         </div>
       )}
     </dialog>
@@ -178,7 +178,7 @@ function ColorRow({ color, meaning, picking, onPick }: ColorRowProps) {
         <div className="color-key__picker" role="group" aria-label={`Icon for ${colorName.toLowerCase()}`}>
           <div className="color-key__common">
             {COMMON_MARKS.map((id) => (
-              <IconChoice key={id} id={id} selected={meaning?.icon === id} onChoose={choose} labelled />
+              <IconChoice key={id} id={id} selected={meaning?.icon === id} onChoose={choose} labeled />
             ))}
           </div>
           <div className="color-key__more">
@@ -200,26 +200,26 @@ function ColorRow({ color, meaning, picking, onPick }: ColorRowProps) {
 function IconChoice({
   id,
   selected,
-  labelled = false,
+  labeled = false,
   onChoose,
 }: {
   id: MarkIcon;
   selected: boolean;
-  labelled?: boolean;
+  labeled?: boolean;
   onChoose(id: MarkIcon): void;
 }) {
   const { label, Icon } = MARKS[id];
   return (
     <button
       type="button"
-      className={labelled ? 'color-key__choice color-key__choice--labelled' : 'color-key__choice'}
+      className={labeled ? 'color-key__choice color-key__choice--labeled' : 'color-key__choice'}
       aria-label={label}
-      title={labelled ? undefined : label}
+      title={labeled ? undefined : label}
       aria-pressed={selected}
       onClick={() => onChoose(id)}
     >
       <Icon aria-hidden="true" />
-      {labelled && <span>{label}</span>}
+      {labeled && <span>{label}</span>}
     </button>
   );
 }

@@ -171,7 +171,11 @@ export function HighlightPopover() {
         <MessageSquarePlus aria-hidden="true" />
         {hasNote ? 'Open note' : 'Add note'}
       </button>
-      <ColorKeyButton className="selection-popover__icon-button" />
+      {/* Closed first, or its Esc handler would swallow the dialog's. */}
+      <ColorKeyButton
+        className="selection-popover__icon-button"
+        onOpen={() => useHighlightUiStore.getState().closePopover()}
+      />
       <button
         type="button"
         className="selection-popover__icon-button tooltip"

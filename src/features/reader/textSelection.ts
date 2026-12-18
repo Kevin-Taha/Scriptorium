@@ -119,10 +119,15 @@ function placeEndOfContent(range: Range, previousRange: Range | null): void {
     (range.compareBoundaryPoints(Range.END_TO_END, previousRange) === 0 ||
       range.compareBoundaryPoints(Range.START_TO_END, previousRange) === 0);
   let anchor: Node | null = modifyStart ? range.startContainer : range.endContainer;
-  if (anchor.nodeType === Node.TEXT_NODE) anchor = anchor.parentNode;
-  // Words realigned within a span (see alignTextLayer) count as that span.
-  while (anchor?.parentElement?.closest('.textLayer span[role="presentation"]')) anchor = anchor.parentNode;
-  if (!modifyStart && range.endOffset === 0) {
+  let atStart = range.endOffset === 0;
+  if (anchor.nodeType === Node.TEXT_NODE) {
+    // Climb to the text span: realigned words (see alignTextLayer) split it into several nodes.
+    while (anchor.parentElement?.closest('.textLayer span[role="presentation"]')) {
+      if (anchor.previousSibling) atStart = false;
+      anchor = anchor.parentNode!;
+    }
+  }
+  if (!modifyStart && atStart) {
     do {
       while (anchor && !anchor.previousSibling) anchor = anchor.parentNode;
       anchor = anchor?.previousSibling ?? null;

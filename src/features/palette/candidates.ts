@@ -41,7 +41,7 @@ export interface Destination {
 
 export interface Row {
   item: Destination;
-  /** Offsets of the characters to emphasise. */
+  /** Offsets of the characters to emphasize. */
   titleMarks?: number[];
   detailMarks?: number[];
   /** The search match F3 steps on from. */
