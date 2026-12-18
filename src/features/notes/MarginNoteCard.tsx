@@ -19,6 +19,8 @@ import { colorLabel, meaningName } from './markIcons';
 import { ColorMark, ColorMeaningLabel } from './ColorMark';
 import { deleteNoteWithUndo, isEmptyNote } from './noteActions';
 import { useIsNotePulsing } from './noteFocus';
+import { ColorKeyButton } from './ColorKeyEntry';
+import { useColorKeyDialogStore } from './colorKeyDialogStore';
 import { NoteSwatches } from './NoteSwatches';
 import { NoteText } from './NoteText';
 import { NoteTextField } from './NoteTextField';
@@ -112,7 +114,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
     return () => cancelAnimationFrame(frame);
   }, [editing]);
 
-  // Dismiss the colour menu on an outside press (focus may never have entered the card).
+  // Dismiss the color menu on an outside press (focus may never have entered the card).
   useEffect(() => {
     if (!paletteOpen) return;
     const dismiss = (e: PointerEvent) => {
@@ -148,6 +150,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
     if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
     // Switching windows blurs without leaving the card; the editor is still in use.
     if (!document.hasFocus()) return;
+    // The color key opens over the card; an empty note mustn't be discarded meanwhile.
+    if (useColorKeyDialogStore.getState().open) return;
     setBodyExpanded(false);
     setPaletteOpen(false);
     onCollapse(note.id);
@@ -269,8 +273,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
                 ref={paletteTriggerRef}
                 type="button"
                 className="margin-note__action margin-note__action--color tooltip"
-                data-tooltip="Change colour"
-                aria-label={`Change colour (currently ${colorName})`}
+                data-tooltip="Change color"
+                aria-label={`Change color (currently ${colorName})`}
                 aria-haspopup="true"
                 aria-expanded={paletteOpen}
                 onClick={() => setPaletteOpen((open) => !open)}
@@ -318,6 +322,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
               />
               <div className="margin-note__footer">
                 <NoteSwatches value={note.color} onChange={setColor} />
+                <ColorKeyButton className="margin-note__action margin-note__key" />
                 <button
                   type="button"
                   className="margin-note__action tooltip"

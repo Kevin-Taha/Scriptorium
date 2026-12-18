@@ -23,7 +23,7 @@ const SUGGESTED: ColorMeanings = {
   lavender: { icon: 'idea', name: MARKS.idea.label },
 };
 
-/** What each note colour means. Mounted once by the reader screen; edits save as they're made. */
+/** What each note color means. Mounted once by the reader screen; edits save as they're made. */
 export function ColorKeyDialog() {
   const open = useColorKeyDialogStore((s) => s.open);
   return open ? <Dialog /> : null;
@@ -54,13 +54,13 @@ function Dialog() {
     >
       <header className="color-key__header">
         <div>
-          <h2 id="color-key-title">Colour key</h2>
-          <p>Give your highlight and note colours a meaning.</p>
+          <h2 id="color-key-title">Color key</h2>
+          <p>Give your highlight and note colors a meaning.</p>
         </div>
         <button
           type="button"
           className="btn btn--ghost btn--icon btn--sm"
-          aria-label="Close colour key"
+          aria-label="Close color key"
           // biome-ignore lint/a11y/noAutofocus: focus moves into the modal when it opens
           autoFocus
           onClick={() => dialog.current?.close()}
@@ -132,7 +132,7 @@ function ColorRow({ color, meaning, picking, onPick }: ColorRowProps) {
   const Icon = meaning?.icon ? MARKS[meaning.icon].Icon : null;
 
   const choose = (icon: MarkIcon | undefined) => {
-    // An unnamed colour, or one still carrying the old icon's name, takes the new icon's.
+    // An unnamed color, or one still carrying the old icon's name, takes the new icon's.
     const borrowed = !meaning?.name || (meaning.icon && meaning.name === MARKS[meaning.icon].label);
     const name = borrowed ? icon && MARKS[icon].label : meaning.name;
     useColorKeyStore.getState().setMeaning(color, { icon, name });

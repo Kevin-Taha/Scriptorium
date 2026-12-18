@@ -200,7 +200,7 @@ export function buildCandidates(): Candidate[] {
     });
   }
   const meanings = currentMeanings();
-  // A colour's meaning is searchable: "key term" finds everything marked that way.
+  // A color's meaning is searchable: "key term" finds everything marked that way.
   const meant = (color: NoteColor) => {
     const name = meaningName(meanings[color]);
     return name ? ` · ${name}` : '';
@@ -297,11 +297,11 @@ export function buildCandidates(): Candidate[] {
   action('sepia', 'Theme: Sepia', () => useSettingsStore.getState().setTheme('sepia'));
   action('dark', 'Theme: Dark', () => useSettingsStore.getState().setTheme('dark'));
   if (settings.theme === 'dark')
-    action('invert', settings.invertPagesInDark ? 'Restore page colours' : 'Invert page colours', () =>
+    action('invert', settings.invertPagesInDark ? 'Restore page colors' : 'Invert page colors', () =>
       useSettingsStore.getState().toggle('invertPagesInDark'),
     );
   action('shortcuts', 'Keyboard shortcuts', openShortcutsDialog, 'help');
-  action('color-key', 'Edit colour key', openColorKeyDialog);
+  action('color-key', 'Edit color key', openColorKeyDialog);
   action('storage', 'Library & storage', () => openLibraryStorageDialog());
   action('library', 'Back to library', () => navigate({ name: 'library' }));
   if (useHistoryStore.getState().back.length)

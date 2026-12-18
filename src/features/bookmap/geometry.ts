@@ -122,7 +122,7 @@ export function describePage(
     .join(', ');
 }
 
-/** The viewport window on a track `height` px tall: at least `min` px, centred on the view, kept on the track. */
+/** The viewport window on a track `height` px tall: at least `min` px, centered on the view, kept on the track. */
 export function thumbBox(top: number, bottom: number, height: number, min: number) {
   const size = clamp((bottom - top) * height, min, height);
   return { y: clamp(((top + bottom) / 2) * height - size / 2, 0, height - size), height: size };
@@ -170,7 +170,7 @@ export interface SnapTarget {
 
 /**
  * Groups `items` into targets and sizes each pull to `min(MAX_PULL, gap / 2)`,
- * `gap` being the distance to the nearest other target: neighbours split the
+ * `gap` being the distance to the nearest other target: neighbors split the
  * stretch between them, so in a crowded stretch the pointer snaps to the
  * nearest mark, and wherever marks are more than `2 × MAX_PULL` apart the pages
  * in between stay a plain click away. (Scrubbing never snaps.)
@@ -193,7 +193,7 @@ export function snapTargets(items: readonly MapItem[], pageCount: number, height
   return targets;
 }
 
-/** The target catching a pointer at track px `y`, if any (neighbouring pulls meet but never overlap). */
+/** The target catching a pointer at track px `y`, if any (neighboring pulls meet but never overlap). */
 export function snapAt(targets: readonly SnapTarget[], y: number): SnapTarget | null {
   return targets.find((t) => y >= t.top - t.pull && y <= t.bottom + t.pull) ?? null;
 }

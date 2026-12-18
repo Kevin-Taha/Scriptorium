@@ -14,7 +14,7 @@ export interface MarkdownExportInput {
   /** Printed page labels (index = page - 1); page numbers are used when absent. */
   pageLabels?: readonly string[] | null;
   exportedAt: Date | number;
-  /** What the reader's colours mean; named colours are labelled with their meaning. */
+  /** What the reader's colors mean; named colors are labelled with their meaning. */
   meanings?: ColorMeanings;
 }
 
@@ -94,7 +94,7 @@ function formatExportDate(value: Date | number): string {
   return new Date(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
-/** The colour's meaning as inline Markdown, if it has one. */
+/** The color's meaning as inline Markdown, if it has one. */
 function meaningOf(color: NoteColor, meanings: ColorMeanings): string | undefined {
   const name = meaningName(meanings[color]);
   return name ? escapeMarkdownInline(name) : undefined;
@@ -111,7 +111,7 @@ function renderNote(note: MarginNote, meanings: ColorMeanings): string {
   return parts.join('\n\n');
 }
 
-/** The passage as a blockquote, then its colour (Markdown has no standard highlight syntax). */
+/** The passage as a blockquote, then its color (Markdown has no standard highlight syntax). */
 function renderHighlight(highlight: Highlight, meanings: ColorMeanings): string {
   const color = NOTE_COLOR_LABELS[highlight.color].toLowerCase();
   const label = `_(highlight, ${meaningOf(highlight.color, meanings) ?? color})_`;
@@ -137,7 +137,7 @@ function renderItem(item: AnnotationItem, meanings: ColorMeanings): string {
 /**
  * Renders notes and highlights as a Markdown document: one section per page
  * (ascending), top to bottom. A note's quote becomes a blockquote followed by
- * its text; a highlight is a blockquote followed by `_(highlight, colour)_`,
+ * its text; a highlight is a blockquote followed by `_(highlight, color)_`,
  * with the note written for it underneath. A saved figure is indicated by a
  * label rather than embedded; notes without text, a quote, or a figure are skipped.
  */

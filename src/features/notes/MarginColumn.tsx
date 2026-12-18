@@ -68,7 +68,7 @@ function NoteColumn({ page, size }: { page: number; size: PageSize }) {
   );
   const notesById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes]);
 
-  // Cards glide to new positions when neighbours change, but never when the page is resized (zoom).
+  // Cards glide to new positions when neighbors change, but never when the page is resized (zoom).
   useLayoutEffect(() => {
     const column = columnRef.current;
     if (!column) return;

@@ -18,7 +18,7 @@ import './highlights.css';
 interface ReviewNoteProps {
   pdf: PDFDocumentProxy;
   note: MarginNote;
-  /** The highlight the note was written for: its passage is shown as the quote, in the highlight's colour. */
+  /** The highlight the note was written for: its passage is shown as the quote, in the highlight's color. */
   highlight?: Highlight;
   editing: boolean;
   /** Folded search words to highlight in the note's text and quote. */
@@ -42,7 +42,7 @@ export const ReviewNote = memo(function ReviewNote({
   const rootRef = useRef<HTMLDivElement>(null);
   const meaning = useColorMeaning(note.color);
   const quote = highlight?.text ?? note.quote;
-  // The row's dot already shows the note's colour; the quote needs its own only for a highlight in another colour.
+  // The row's dot already shows the note's color; the quote needs its own only for a highlight in another color.
   const linkDot = highlight && highlight.color !== note.color;
 
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {

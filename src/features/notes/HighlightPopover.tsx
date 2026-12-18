@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { MessageSquarePlus, Tags, Trash2 } from 'lucide-react';
-import { openColorKeyDialog } from './colorKeyDialogStore';
+import { MessageSquarePlus, Trash2 } from 'lucide-react';
+import { ColorKeyButton } from './ColorKeyEntry';
 import { addNoteForHighlight, deleteHighlightWithUndo } from './highlightActions';
 import { highlightAt } from './highlightRects';
 import { useHighlightUiStore } from './highlightUi';
@@ -55,7 +55,7 @@ function highlightUnder(target: EventTarget | null, clientX: number, clientY: nu
  * Makes highlights clickable without taking pointer events from the text under
  * them: it hit-tests the pointer against the stored rectangles. Hovering deepens
  * a highlight; a plain click (no drag, no selection) opens its popover to change
- * colour, write a linked note, or delete it.
+ * color, write a linked note, or delete it.
  */
 export function HighlightPopover() {
   const activeId = useHighlightUiStore((s) => s.activeId);
@@ -154,7 +154,7 @@ export function HighlightPopover() {
       aria-label="Highlight actions"
     >
       <NoteSwatches
-        label="Highlight colour"
+        label="Highlight color"
         value={highlight.color}
         onChange={(color) => useHighlightsStore.getState().setColor(highlight.id, color)}
       />
@@ -171,18 +171,7 @@ export function HighlightPopover() {
         <MessageSquarePlus aria-hidden="true" />
         {hasNote ? 'Open note' : 'Add note'}
       </button>
-      <button
-        type="button"
-        className="selection-popover__icon-button tooltip"
-        data-tooltip="Colour key"
-        aria-label="Edit colour key"
-        onClick={() => {
-          useHighlightUiStore.getState().closePopover();
-          openColorKeyDialog();
-        }}
-      >
-        <Tags aria-hidden="true" />
-      </button>
+      <ColorKeyButton className="selection-popover__icon-button" />
       <button
         type="button"
         className="selection-popover__icon-button tooltip"

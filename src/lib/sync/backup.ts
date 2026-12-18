@@ -29,7 +29,7 @@ export interface LibraryBackup {
   exportedAt: number;
   device: DeviceInfo;
   books: { book: BookInfo; data: BookData }[];
-  /** The colour key shared by all books; absent in older backups. */
+  /** The color key shared by all books; absent in older backups. */
   colorKey?: ColorKey;
 }
 
@@ -77,7 +77,7 @@ export interface RestoreSummary {
   updated: number;
   /** Books with annotations whose PDF isn't in this library yet. */
   missing: BookInfo[];
-  /** The shared colour key on this device was replaced by the backup's newer one. */
+  /** The shared color key on this device was replaced by the backup's newer one. */
   colorKey?: true;
 }
 

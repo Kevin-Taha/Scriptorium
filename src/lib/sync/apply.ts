@@ -18,13 +18,13 @@ export function onBookDataMerged(listener: MergedListener): () => void {
 type SharedKeyListener = (key: ColorKey) => void;
 const sharedKeyListeners = new Set<SharedKeyListener>();
 
-/** Like `onBookDataMerged`, for the colour key shared by all books. */
+/** Like `onBookDataMerged`, for the color key shared by all books. */
 export function onSharedColorKeyMerged(listener: SharedKeyListener): () => void {
   sharedKeyListeners.add(listener);
   return () => sharedKeyListeners.delete(listener);
 }
 
-/** Takes `incoming` as the shared colour key if it is newer. Returns true if it was. */
+/** Takes `incoming` as the shared color key if it is newer. Returns true if it was. */
 export async function mergeSharedKeyIntoLibrary(incoming: ColorKey): Promise<boolean> {
   const winner = await mergeSharedColorKey(incoming);
   if (winner) for (const listener of sharedKeyListeners) listener(winner);

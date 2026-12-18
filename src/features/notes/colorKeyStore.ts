@@ -21,7 +21,7 @@ interface ColorKeyState {
   /** The open book's own key, if it has ever had one. */
   book: ColorKey | undefined;
   load(docId: DocId | null): Promise<void>;
-  /** Sets or clears a colour's meaning in whichever key the open book uses. */
+  /** Sets or clears a color's meaning in whichever key the open book uses. */
   setMeaning(color: NoteColor, meaning: ColorMeaning): void;
   /** Replaces every meaning in that key at once. */
   setMeanings(meanings: ColorMeanings): void;
@@ -81,7 +81,7 @@ export const useColorKeyStore = create<ColorKeyState>()((set, get) => {
   };
 });
 
-/** What each colour means in the open book. */
+/** What each color means in the open book. */
 export function useColorMeanings(): ColorMeanings {
   const shared = useColorKeyStore((s) => s.shared);
   const book = useColorKeyStore((s) => s.book);

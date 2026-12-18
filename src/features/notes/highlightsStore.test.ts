@@ -69,7 +69,7 @@ describe('highlightsStore', () => {
     await vi.waitFor(async () => expect(await listHighlights(DOC)).toHaveLength(3));
   });
 
-  it('uses the last colour by default and remembers explicit choices', async () => {
+  it('uses the last color by default and remembers explicit choices', async () => {
     await openDocument();
     const { addHighlight } = useHighlightsStore.getState();
     const first = addHighlight({ page: 1, rects: rects(0.1), text: 'a' });
@@ -82,7 +82,7 @@ describe('highlightsStore', () => {
     expect(useHighlightsStore.getState().lastColor).toBe('rose');
   });
 
-  it('recolours a highlight, persists it after the debounce, and remembers the colour', async () => {
+  it('recolors a highlight, persists it after the debounce, and remembers the color', async () => {
     await openDocument();
     const created = useHighlightsStore.getState().addHighlight({ page: 1, rects: rects(0.1), text: 'a' });
     await vi.waitFor(async () => expect(await listHighlights(DOC)).toHaveLength(1));
@@ -96,7 +96,7 @@ describe('highlightsStore', () => {
     });
   });
 
-  it('flushes a pending recolour immediately', async () => {
+  it('flushes a pending recolor immediately', async () => {
     await openDocument();
     const created = useHighlightsStore.getState().addHighlight({ page: 1, rects: rects(0.1), text: 'a' });
     await vi.waitFor(async () => expect(await listHighlights(DOC)).toHaveLength(1));
@@ -168,7 +168,7 @@ describe('highlightsStore', () => {
     );
   });
 
-  it('picks up the colour of the most recent saved highlight as the colour to use next', async () => {
+  it('picks up the color of the most recent saved highlight as the color to use next', async () => {
     await putHighlight(saved('older', 1, 0.2, { color: 'sage', updatedAt: 5 }));
     await putHighlight(saved('newest', 1, 0.6, { color: 'rose', updatedAt: 9 }));
     await openDocument();
@@ -176,7 +176,7 @@ describe('highlightsStore', () => {
     expect(useHighlightsStore.getState().lastColor).toBe('rose');
   });
 
-  it('keeps a colour chosen while the saved highlights were loading', async () => {
+  it('keeps a color chosen while the saved highlights were loading', async () => {
     await putHighlight(saved('old', 1, 0.5, { color: 'sage', updatedAt: 9 }));
     useReaderStore.setState({ docId: DOC, status: 'ready' });
     useHighlightsStore

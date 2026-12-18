@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AnnotationItem } from './annotations';
-import { adjacentItem, neighbourItem } from './reviewFocus';
+import { adjacentItem, neighborItem } from './reviewFocus';
 
 function item(id: string, page: number): AnnotationItem {
   const note = {
@@ -28,9 +28,9 @@ describe('review focus across the complete filtered list', () => {
     expect(adjacentItem([], undefined, 1)).toBeUndefined();
   });
 
-  it('chooses a neighbour after deletion', () => {
-    expect(neighbourItem(items, 'a')?.id).toBe('b');
-    expect(neighbourItem(items, 'c')?.id).toBe('b');
-    expect(neighbourItem(items, 'missing')).toBeUndefined();
+  it('chooses a neighbor after deletion', () => {
+    expect(neighborItem(items, 'a')?.id).toBe('b');
+    expect(neighborItem(items, 'c')?.id).toBe('b');
+    expect(neighborItem(items, 'missing')).toBeUndefined();
   });
 });

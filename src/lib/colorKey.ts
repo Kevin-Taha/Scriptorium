@@ -1,7 +1,7 @@
 import { type ColorKey, type ColorMeanings, MARK_ICONS, type MarkIcon, NOTE_COLORS } from './types';
 
 /**
- * The colour key: what a reader means by each note colour. One key is shared by every book, and a
+ * The color key: what a reader means by each note color. One key is shared by every book, and a
  * book can have its own instead. Keys sync and back up with annotations, newest edit winning.
  */
 
@@ -12,7 +12,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 
 const isIcon = (v: unknown): v is MarkIcon => MARK_ICONS.includes(v as MarkIcon);
 
-/** Defensive parse of a key from another device or a backup; unknown colours and icons are dropped. */
+/** Defensive parse of a key from another device or a backup; unknown colors and icons are dropped. */
 export function parseColorKey(value: unknown): ColorKey | undefined {
   if (!isObject(value) || typeof value.updatedAt !== 'number' || !Number.isFinite(value.updatedAt))
     return undefined;

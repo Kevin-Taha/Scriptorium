@@ -360,7 +360,7 @@ function displayAspect(box: PageBox): number {
 
 /**
  * Rectangles covering `text[start, end)`: one per text item the range touches,
- * with neighbours on the same line merged. Characters inside an item are
+ * with neighbors on the same line merged. Characters inside an item are
  * placed by weighted width, so highlights track the words closely.
  */
 export function rangeRects(pageText: PageText, start: number, end: number): PageRect[] {

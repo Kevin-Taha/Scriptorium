@@ -24,7 +24,7 @@ import {
 import type { ColorMeaning, MarkIcon, NoteColor } from '@/lib/types';
 import { NOTE_COLOR_LABELS } from './noteColors';
 
-/** How each stored icon id looks, and the name it suggests for a colour. */
+/** How each stored icon id looks, and the name it suggests for a color. */
 export const MARKS: Record<MarkIcon, { label: string; Icon: LucideIcon }> = {
   term: { label: 'Key term', Icon: BookA },
   important: { label: 'Important', Icon: Star },
@@ -43,17 +43,17 @@ export const MARKS: Record<MarkIcon, { label: string; Icon: LucideIcon }> = {
   date: { label: 'Date', Icon: CalendarDays },
   connection: { label: 'Connection', Icon: Link2 },
   goal: { label: 'Main point', Icon: Target },
-  memorise: { label: 'Memorise', Icon: Brain },
+  memorize: { label: 'Memorize', Icon: Brain },
   exam: { label: 'Exam', Icon: GraduationCap },
-  favourite: { label: 'Favourite', Icon: Heart },
+  favorite: { label: 'Favorite', Icon: Heart },
 };
 
-/** The reader's name for a colour's meaning, falling back to the icon's; undefined when it has none. */
+/** The reader's name for a color's meaning, falling back to the icon's; undefined when it has none. */
 export function meaningName(meaning: ColorMeaning | undefined): string | undefined {
   return meaning?.name?.trim() || (meaning?.icon ? MARKS[meaning.icon].label : undefined);
 }
 
-/** "Amber", or "Amber, Key term": how a colour is announced. */
+/** "Amber", or "Amber, Key term": how a color is announced. */
 export function colorLabel(color: NoteColor, meaning: ColorMeaning | undefined): string {
   const name = meaningName(meaning);
   return name ? `${NOTE_COLOR_LABELS[color]}, ${name}` : NOTE_COLOR_LABELS[color];

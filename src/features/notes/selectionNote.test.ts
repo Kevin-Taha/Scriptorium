@@ -86,7 +86,7 @@ describe('readPageSelection', () => {
     const result = readPageSelection()!;
     expect(result.page).toBe(7);
     expect(result.quote).toBe('Margins were not emptyspace');
-    // Centre of the first line (310) relative to the sheet's top (100) and height (800).
+    // Center of the first line (310) relative to the sheet's top (100) and height (800).
     expect(result.y).toBeCloseTo((310 - 100) / 800);
     expect(result.endRect.top).toBe(322);
     expect(result.multiline).toBe(true);

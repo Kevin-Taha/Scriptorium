@@ -24,7 +24,7 @@ books and notes stay on your devices, or in a folder you choose ([how data is st
 ## Margin notes and highlights
 
 Click beside a passage to write a note level with it, or select text and press <kbd>N</kbd> to quote
-it. Highlight in one of five colours and attach a note to any highlight. Notes never overlap, take
+it. Highlight in one of five colors and attach a note to any highlight. Notes never overlap, take
 bold and italics, and save as you type.
 
 Click or tap an illustration, then choose **Save figure** or **Add note**. If the reader doesn't
@@ -32,10 +32,10 @@ recognize the illustration, choose **Capture figure** in the toolbar (under **Mo
 and drag around it. Saved figures and their notes show up in **Review notes**, where you can jump
 back to the original page.
 
-## Colour key
+## Color key
 
-Give the five colours a meaning: an icon, a name, or both, such as a star for *Important* or a book for
-*Key term*. Choose **Edit colour key** from Go to (<kbd>G</kbd>), the Notes sidebar, a highlight or the
+Give the five colors a meaning: an icon, a name, or both, such as a star for *Important* or a book for
+*Key term*. Choose **Edit color key** from Go to (<kbd>G</kbd>), the Notes sidebar, a highlight or the
 notes review. The meaning then shows on swatches, beside highlighted lines in the page margin, on
 notes, in review filters and in Markdown exports. One key is shared by all your books, and any book
 can have its own instead.
@@ -43,11 +43,11 @@ can have its own instead.
 ## Review your notes
 
 <kbd>Shift</kbd>+<kbd>R</kbd> lays out every annotated page with its thumbnail, notes and highlights.
-Filter by colour or text, edit in place, and export to Markdown.
+Filter by color or text, edit in place, and export to Markdown.
 Large reviews load pages as you scroll; the review filter still searches every note. Select **Show all
 pages** to make every note available to the browser's Find command or an assistive technology at once.
 
-![The notes review: each annotated page as a thumbnail beside its highlights and notes, with colour filters and an Export Markdown button.](docs/images/review.webp)
+![The notes review: each annotated page as a thumbnail beside its highlights and notes, with color filters and an Export Markdown button.](docs/images/review.webp)
 
 ## Go to anything
 
@@ -101,7 +101,7 @@ Press <kbd>?</kbd> in the app for the full list.
 | <kbd>G</kbd> | Go to a page, chapter, bookmark or note, or run an action (`#N` for a PDF page number) |
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>/</kbd> | Find in the book; <kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd> step through matches |
 | <kbd>N</kbd> | New margin note on the current page, quoting any selected text |
-| <kbd>H</kbd> | Highlight the selected text in the colour used last |
+| <kbd>H</kbd> | Highlight the selected text in the color used last |
 | <kbd>D</kbd> | Look up the selected word in the dictionary |
 | <kbd>B</kbd> | Bookmark the current page |
 | <kbd>Shift</kbd>+<kbd>R</kbd> | Open or close the notes review |

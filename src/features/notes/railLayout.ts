@@ -18,7 +18,7 @@ export interface RailMarkerPlacement {
 }
 
 /**
- * Stacks one page's note markers down the rail: each is centred on its anchor
+ * Stacks one page's note markers down the rail: each is centered on its anchor
  * unless that would overlap the one above, in which case it is pushed below it.
  * Order never changes, and if the stack runs past the bottom of the page it is
  * slid back up so every marker stays on the page.

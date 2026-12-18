@@ -1,4 +1,4 @@
-/* Colour key: the marks shown wherever a note colour appears, and the dialog that sets them. */
+/* Color key: the marks shown wherever a note color appears, and the dialog that sets them. */
 
 .color-mark {
   flex: none;
@@ -28,7 +28,7 @@
   border-radius: var(--radius-full);
 }
 
-/* A mark in the page's margin beside a highlighted passage. Pages keep their own paper colour in
+/* A mark in the page's margin beside a highlighted passage. Pages keep their own paper color in
    every theme, so it sits on a small chip of the app's surface. */
 .page-mark {
   position: absolute;

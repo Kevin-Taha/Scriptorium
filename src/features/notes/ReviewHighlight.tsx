@@ -17,7 +17,7 @@ interface ReviewHighlightProps {
   onDeleteFocus(id: string): void;
 }
 
-/** A highlight that has no note: its passage as a quote, with a bar in the highlight's colour. */
+/** A highlight that has no note: its passage as a quote, with a bar in the highlight's color. */
 export const ReviewHighlight = memo(function ReviewHighlight({
   highlight,
   terms,

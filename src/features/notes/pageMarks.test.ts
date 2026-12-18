@@ -19,7 +19,7 @@ const meanings = {
 };
 
 describe('margin marks', () => {
-  it('marks only colours that have an icon', () => {
+  it('marks only colors that have an icon', () => {
     const marks = pageMarks(
       [highlight('a', 0.1), highlight('b', 0.3, 'sky'), highlight('c', 0.5, 'rose')],
       meanings,
@@ -29,7 +29,7 @@ describe('margin marks', () => {
     expect(marks[0].top).toBe(101);
   });
 
-  it('shares a mark between same-colour highlights on one line and stacks other colours', () => {
+  it('shares a mark between same-color highlights on one line and stacks other colors', () => {
     const marks = pageMarks(
       [highlight('a', 0.1), highlight('b', 0.1), highlight('c', 0.1, 'sage')],
       meanings,

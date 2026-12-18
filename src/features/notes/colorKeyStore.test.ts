@@ -31,7 +31,7 @@ afterEach(resetDBForTests);
 const saved = (docId: string | null) =>
   vi.waitFor(async () => expect(await getColorKey(docId)).toBeDefined());
 
-describe('the colour key', () => {
+describe('the color key', () => {
   it('sets and clears meanings in the shared key', async () => {
     store.getState().setMeaning('sky', { icon: 'term', name: 'Key term' });
     expect(currentMeanings()).toEqual({ sky: { icon: 'term', name: 'Key term' } });

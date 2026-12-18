@@ -37,8 +37,8 @@ export function ThemeMenu() {
         <button
           type="button"
           className="btn btn--ghost btn--icon btn--sm tooltip tooltip--below"
-          data-tooltip="Invert page colours"
-          aria-label="Invert page colours"
+          data-tooltip="Invert page colors"
+          aria-label="Invert page colors"
           aria-pressed={invert}
           onClick={() => setInvert(!invert)}
         >

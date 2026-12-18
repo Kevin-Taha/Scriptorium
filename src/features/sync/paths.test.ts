@@ -28,7 +28,7 @@ describe('folder paths', () => {
     }
   });
 
-  it('recognises PDFs in any case, but not hidden or temporary files', () => {
+  it('recognizes PDFs in any case, but not hidden or temporary files', () => {
     expect(isPdfFileName('Mechanics.pdf')).toBe(true);
     expect(isPdfFileName('SCAN.PDF')).toBe(true);
     expect(isPdfFileName('Notes.Pdf')).toBe(true);

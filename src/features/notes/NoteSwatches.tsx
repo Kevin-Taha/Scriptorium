@@ -14,10 +14,10 @@ interface NoteSwatchesProps {
 }
 
 /**
- * Row of colour choices. A colour with an icon shows it; otherwise the selected one carries a check,
- * so colour is never the only signal.
+ * Row of color choices. A color with an icon shows it; otherwise the selected one carries a check,
+ * so color is never the only signal.
  */
-export function NoteSwatches({ value, onChange, className, label = 'Note colour' }: NoteSwatchesProps) {
+export function NoteSwatches({ value, onChange, className, label = 'Note color' }: NoteSwatchesProps) {
   const meanings = useColorMeanings();
   return (
     <div className={className ? `swatches ${className}` : 'swatches'} role="group" aria-label={label}>
@@ -31,7 +31,7 @@ export function NoteSwatches({ value, onChange, className, label = 'Note colour'
           title={meanings[color] ? colorLabel(color, meanings[color]) : undefined}
           data-marked={meanings[color]?.icon ? true : undefined}
           aria-pressed={value === color}
-          // Keep focus where it is so choosing a colour never ends editing.
+          // Keep focus where it is so choosing a color never ends editing.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onChange(color)}
         >

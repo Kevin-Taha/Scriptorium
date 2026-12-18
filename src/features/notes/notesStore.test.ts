@@ -71,7 +71,7 @@ describe('notesStore', () => {
     expect(low.quote).toBeUndefined();
   });
 
-  it('applies the last explicit colour choice to new notes', async () => {
+  it('applies the last explicit color choice to new notes', async () => {
     await openDocument();
     const first = useNotesStore.getState().addNote({ page: 1, y: 0.1 });
     useNotesStore.getState().updateNote(first.id, { color: 'sage' });
@@ -82,7 +82,7 @@ describe('notesStore', () => {
     expect(useNotesStore.getState().lastColor).toBe('sage');
   });
 
-  it('updates text and colour, and re-sorts when the anchor changes', async () => {
+  it('updates text and color, and re-sorts when the anchor changes', async () => {
     await openDocument();
     const a = useNotesStore.getState().addNote({ page: 1, y: 0.2 });
     const b = useNotesStore.getState().addNote({ page: 1, y: 0.4 });

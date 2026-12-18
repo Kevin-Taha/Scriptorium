@@ -64,7 +64,7 @@
   justify-content: center;
 }
 
-/* The page image: a .page-thumb, so sheet colours and dark-mode inversion apply. */
+/* The page image: a .page-thumb, so sheet colors and dark-mode inversion apply. */
 .link-peek__frame {
   position: relative;
   flex: none;
@@ -97,7 +97,7 @@
 }
 
 /* Offset with `top`, not a transform: a transform would isolate the canvas from
-   the sheet colour it multiplies onto. */
+   the sheet color it multiplies onto. */
 .link-peek__bitmap {
   position: absolute;
   top: 0;

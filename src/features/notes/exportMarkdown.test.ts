@@ -241,7 +241,7 @@ describe('notesToMarkdown with highlights', () => {
     };
   }
 
-  it('renders a highlight as a blockquote followed by its colour', () => {
+  it('renders a highlight as a blockquote followed by its color', () => {
     const markdown = notesToMarkdown({
       title: 'Book',
       exportedAt,
@@ -427,7 +427,7 @@ describe('exportFileName', () => {
   });
 });
 
-describe('colour meanings in the export', () => {
+describe('color meanings in the export', () => {
   const highlight = {
     id: 'h',
     docId: 'book',
@@ -449,7 +449,7 @@ describe('colour meanings in the export', () => {
     updatedAt: 0,
   };
 
-  it('labels named colours with their meaning and leaves the rest as they were', () => {
+  it('labels named colors with their meaning and leaves the rest as they were', () => {
     const markdown = notesToMarkdown({
       title: 'Book',
       notes: [note],

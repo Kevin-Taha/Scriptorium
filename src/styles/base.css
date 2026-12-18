@@ -387,7 +387,7 @@ textarea.input {
   background: var(--color-border-subtle);
   border: 0;
 }
-/* Toolbar divider: a short hairline, centred, rather than a full-height rule. */
+/* Toolbar divider: a short hairline, centered, rather than a full-height rule. */
 .divider--vertical {
   flex: none;
   align-self: center;

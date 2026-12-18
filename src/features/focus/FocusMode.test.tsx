@@ -62,7 +62,7 @@ describe('FocusMode', () => {
     expect(document.adoptedStyleSheets).toHaveLength(0);
   });
 
-  it('spotlights the page at the centre of the viewport, and follows it', () => {
+  it('spotlights the page at the center of the viewport, and follows it', () => {
     render(<FocusMode />);
     act(() => toggleFocusMode());
     expect(spotlight()).toContain('[data-page="7"]');

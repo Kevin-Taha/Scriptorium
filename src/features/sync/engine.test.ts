@@ -805,13 +805,13 @@ describe('failures', () => {
   });
 });
 
-describe('the colour key', () => {
+describe('the color key', () => {
   const colorKey = (updatedAt: number, name: string) => ({
     meanings: { amber: { icon: 'important' as const, name } },
     updatedAt,
   });
   const keyPath = async (device?: string) =>
-    `.scriptorium/devices/${device ?? (await getDevice()).id}/colour-key.json`;
+    `.scriptorium/devices/${device ?? (await getDevice()).id}/color-key.json`;
 
   it('writes this device’s shared key and takes a newer one from another device', async () => {
     const root = await textbooks('Mechanics.pdf');

@@ -53,8 +53,8 @@ test('the phone menu works, and Esc closes it without leaving the review', async
 
   // A dialog opened from the menu closes it, and hands focus back to More.
   await more.click();
-  await page.getByRole('button', { name: 'Edit colour key' }).click();
-  await expect(page.getByRole('dialog', { name: 'Colour key' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit color key' }).click();
+  await expect(page.getByRole('dialog', { name: 'Color key' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(more).toBeFocused();
   await expect(density).toBeHidden();

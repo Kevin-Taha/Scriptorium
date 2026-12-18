@@ -224,20 +224,20 @@ export function deleteHighlight(id: string): Promise<void> {
   return deleteAnnotation('highlight', id);
 }
 
-// --------------------------------------------------------------- colour key
+// --------------------------------------------------------------- color key
 
 const SHARED_COLOR_KEY = 'colorKey';
 const colorKeyName = (docId: DocId | null) => (docId ? `${SHARED_COLOR_KEY}:${docId}` : SHARED_COLOR_KEY);
 
 const sharedKeyListeners = new Set<() => void>();
 
-/** Notifies `listener` after the reader edits the shared colour key. Returns an unsubscribe. */
+/** Notifies `listener` after the reader edits the shared color key. Returns an unsubscribe. */
 export function onSharedColorKeyChange(listener: () => void): () => void {
   sharedKeyListeners.add(listener);
   return () => sharedKeyListeners.delete(listener);
 }
 
-/** A book's own colour key, or the shared one when `docId` is null. */
+/** A book's own color key, or the shared one when `docId` is null. */
 export async function getColorKey(docId: DocId | null): Promise<ColorKey | undefined> {
   return getMeta<ColorKey>(colorKeyName(docId));
 }
@@ -268,7 +268,7 @@ export interface BookData {
   bookmarks: Bookmark[];
   tombstones: Tombstone[];
   progress?: ReadingState;
-  /** The book's own colour key, if it was ever given one. */
+  /** The book's own color key, if it was ever given one. */
   colorKey?: ColorKey;
 }
 

@@ -97,7 +97,7 @@ export interface DeviceKeyEntry extends FileStamp {
   handle: FsFileHandle;
 }
 
-/** Lists every device's copy of the shared colour key, reading only file metadata. */
+/** Lists every device's copy of the shared color key, reading only file metadata. */
 export async function scanColorKeyFiles(syncDir: FsDirectoryHandle): Promise<DeviceKeyEntry[]> {
   const result: DeviceKeyEntry[] = [];
   for await (const devicesDir of syncDir.values()) {
@@ -116,7 +116,7 @@ export async function scanColorKeyFiles(syncDir: FsDirectoryHandle): Promise<Dev
             lastModified: file.lastModified,
           });
         } catch (error) {
-          console.warn(`Scriptorium: skipped the colour key from “${deviceDir.name}”`, error);
+          console.warn(`Scriptorium: skipped the color key from “${deviceDir.name}”`, error);
         }
       }
     }

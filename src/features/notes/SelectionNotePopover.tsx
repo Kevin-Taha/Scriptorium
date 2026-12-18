@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookA, Highlighter, MessageSquarePlus } from 'lucide-react';
 import { NOTE_COLORS, type NoteColor } from '@/lib/types';
-import { ariaKeyShortcuts, keyLabel, withShortcut } from '../commands/keys';
+import { ariaKeyShortcuts, withShortcut } from '../commands/keys';
 import { termFromSelection } from '../define/dictionary';
 import { lookUpSelection, useDefineStore } from '../define/defineStore';
 import { useFloatingPosition, type FloatingAnchor } from './floatingPosition';
@@ -11,6 +11,7 @@ import { useHighlightsStore } from './highlightsStore';
 import { useColorMeanings } from './colorKeyStore';
 import { colorLabel, meaningName } from './markIcons';
 import { ColorMark } from './ColorMark';
+import { ColorKeyButton } from './ColorKeyEntry';
 import { NOTE_COLOR_LABELS } from './noteColors';
 import { useNotesStore } from './notesStore';
 import { addNoteFromSelection, readPageSelection } from './selectionNote';
@@ -20,7 +21,7 @@ import './notes.css';
 
 /**
  * Everything that appears over the page for annotating: the toolbar for a text
- * selection (highlight in a colour, add a margin note, or look a word up), the popover for an
+ * selection (highlight in a color, add a margin note, or look a word up), the popover for an
  * existing highlight, and the `H` shortcut. Mount once in the reader.
  */
 export function SelectionNotePopover() {
@@ -137,10 +138,7 @@ function SelectionToolbar() {
             <ColorMark color={color} />
           </button>
         ))}
-        {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: <kbd> is not focusable; the hint is redundant for screen readers */}
-        <kbd className="kbd" aria-hidden="true">
-          {keyLabel('highlight')}
-        </kbd>
+        <ColorKeyButton className="selection-popover__icon-button" />
       </div>
       <span className="selection-popover__divider" aria-hidden="true" />
       <button

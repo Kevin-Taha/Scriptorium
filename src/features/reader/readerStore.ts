@@ -20,7 +20,7 @@ export interface ViewerController {
   scrollTo(location: ReadingLocation, options?: { smooth?: boolean }): void;
   /** The location currently at the top of the viewport. */
   getLocation(): ReadingLocation;
-  /** The location at the vertical centre of the viewport (e.g. where `N` adds a note). */
+  /** The location at the vertical center of the viewport (e.g. where `N` adds a note). */
   getVisibleCenter(): ReadingLocation;
   /** Rendered size of a page in CSS px at the current zoom. */
   getPageSize(page: number): { width: number; height: number } | null;

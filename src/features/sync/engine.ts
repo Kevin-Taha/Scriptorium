@@ -172,9 +172,9 @@ export class FolderSyncEngine implements FolderAccess {
 
   /** Books with local changes not yet written to this device's files. */
   private readonly dirty = new Set<DocId>();
-  /** The shared colour key may differ from this device's file for it. */
+  /** The shared color key may differ from this device's file for it. */
   private keyDirty = false;
-  /** What this device's colour key file was last known to hold. */
+  /** What this device's color key file was last known to hold. */
   private keyWritten: string | null = null;
   /** Set after linking or reconnecting: compare every book with data against this device's files. */
   private verifyOwnFiles = true;
@@ -701,7 +701,7 @@ export class FolderSyncEngine implements FolderAccess {
     return merged;
   }
 
-  /** Takes the newest shared colour key among other devices' changed copies. */
+  /** Takes the newest shared color key among other devices' changed copies. */
   private async pullColorKeys(syncDir: FsDirectoryHandle, ownId: string, generation: number): Promise<void> {
     const entries = await scanColorKeyFiles(syncDir);
     // If this device's copy was removed from the folder, write it again.
@@ -719,7 +719,7 @@ export class FolderSyncEngine implements FolderAccess {
         key = parseColorKeyFile(await (await entry.handle.getFile()).text());
       } catch (error) {
         // Locked or not downloaded yet: the next pass tries again, and the books still sync.
-        console.warn(`Scriptorium: couldn’t read the colour key from “${entry.deviceId}”`, error);
+        console.warn(`Scriptorium: couldn’t read the color key from “${entry.deviceId}”`, error);
         continue;
       }
       if (key && (await mergeSharedKeyIntoLibrary(key))) this.keyDirty = true;
@@ -756,7 +756,7 @@ export class FolderSyncEngine implements FolderAccess {
     this.scheduleWrite();
   }
 
-  /** Records an edit to the shared colour key; it is written to the folder shortly after. */
+  /** Records an edit to the shared color key; it is written to the folder shortly after. */
   noteColorKeyChange(): void {
     if (!this.folder) return;
     this.keyDirty = true;
@@ -815,7 +815,7 @@ export class FolderSyncEngine implements FolderAccess {
     return this.dirty.size > 0 || this.keyDirty;
   }
 
-  /** Writes this device's copy of the shared colour key, unless the file already says the same. */
+  /** Writes this device's copy of the shared color key, unless the file already says the same. */
   private async writeColorKey(
     syncDir: FsDirectoryHandle,
     device: DeviceInfo,

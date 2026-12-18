@@ -10,7 +10,7 @@
 
 /* ---- Toolbar -------------------------------------------------------------
    Three columns: the side groups take what they need, and the Go to field sits
-   centred between them, giving up its width first when room runs short. */
+   centered between them, giving up its width first when room runs short. */
 .reader__toolbar {
   position: relative;
   z-index: var(--z-toolbar);

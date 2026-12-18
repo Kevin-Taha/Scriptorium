@@ -68,7 +68,7 @@ export function describeRestore(summary: RestoreSummary): RestoreOutcome {
     summary.updated > 0
       ? `Restored notes for ${plural(summary.updated, 'book')}.`
       : summary.colorKey
-        ? 'Restored your colour key.'
+        ? 'Restored your color key.'
         : 'Nothing new in that backup — your library already has it all.';
   return { message, missing: summary.missing };
 }

@@ -111,58 +111,57 @@ export function ReviewToolbar(props: ReviewToolbarProps) {
 
       <ReviewMore>
         {hasNotes && (
-          <>
-            <div className="review-colors" role="group" aria-label="Filter by colour">
-              {NOTE_COLORS.map((color) => {
-                const active = filters.colors.includes(color);
-                const count = colorCounts[color];
-                return (
-                  <button
-                    key={color}
-                    type="button"
-                    className={`chip review-chip tooltip tooltip--below${active ? ' is-active' : ''}`}
-                    data-note-color={color}
-                    data-tooltip={`${meaningName(meanings[color]) ?? NOTE_COLOR_LABELS[color]} · ${count}`}
-                    aria-label={`${colorLabel(color, meanings[color])} notes and highlights (${count})`}
-                    aria-pressed={active}
-                    onClick={() =>
-                      onFiltersChange({ ...filters, colors: toggleColor(filters.colors, color) })
-                    }
-                  >
-                    <ColorMark
-                      color={color}
-                      fallback={<span className="review-chip__dot" aria-hidden="true" />}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              className="btn btn--ghost btn--icon btn--sm review__key tooltip tooltip--below"
-              data-tooltip="Colour key"
-              aria-label="Edit colour key"
-              onClick={openColorKeyDialog}
-            >
-              <Tags />
-            </button>
-
-            <div className="segmented" role="radiogroup" aria-label="Density">
-              {DENSITIES.map(({ id, label }) => (
+          <div className="review-colors" role="group" aria-label="Filter by color">
+            {NOTE_COLORS.map((color) => {
+              const active = filters.colors.includes(color);
+              const count = colorCounts[color];
+              return (
                 <button
-                  key={id}
+                  key={color}
                   type="button"
-                  role="radio"
-                  className="segmented__item"
-                  aria-checked={density === id}
-                  onClick={() => onDensityChange(id)}
+                  className={`chip review-chip tooltip tooltip--below${active ? ' is-active' : ''}`}
+                  data-note-color={color}
+                  data-tooltip={`${meaningName(meanings[color]) ?? NOTE_COLOR_LABELS[color]} · ${count}`}
+                  aria-label={`${colorLabel(color, meanings[color])} notes and highlights (${count})`}
+                  aria-pressed={active}
+                  onClick={() => onFiltersChange({ ...filters, colors: toggleColor(filters.colors, color) })}
                 >
-                  {label}
+                  <ColorMark
+                    color={color}
+                    fallback={<span className="review-chip__dot" aria-hidden="true" />}
+                  />
                 </button>
-              ))}
-            </div>
-          </>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Offered before there is anything to filter, so it can be found from the start. */}
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm review__key tooltip tooltip--below"
+          data-tooltip="Color key"
+          aria-label="Edit color key"
+          onClick={openColorKeyDialog}
+        >
+          <Tags /> <span className="review__key-label">Color key</span>
+        </button>
+
+        {hasNotes && (
+          <div className="segmented" role="radiogroup" aria-label="Density">
+            {DENSITIES.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                className="segmented__item"
+                aria-checked={density === id}
+                onClick={() => onDensityChange(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         )}
 
         <ThemeMenu />

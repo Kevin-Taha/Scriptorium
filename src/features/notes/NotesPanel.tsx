@@ -73,7 +73,7 @@ export function NotesPanel() {
         <div className="empty-state__actions">
           <button type="button" className="btn btn--sm" onClick={openColorKeyDialog}>
             <Tags />
-            Colour key
+            Color key
           </button>
         </div>
       </div>
@@ -115,7 +115,7 @@ export function NotesPanel() {
   );
 }
 
-/** What the colours mean in this book, and the way to change it. */
+/** What the colors mean in this book, and the way to change it. */
 function ColorKeyLegend() {
   const meanings = useColorMeanings();
   const named = NOTE_COLORS.filter((color) => meanings[color]);
@@ -123,7 +123,7 @@ function ColorKeyLegend() {
     <button
       type="button"
       className="notes-panel__key"
-      aria-label="Edit colour key"
+      aria-label="Edit color key"
       onClick={openColorKeyDialog}
     >
       {hasAnyMeaning(meanings) ? (
@@ -136,7 +136,7 @@ function ColorKeyLegend() {
       ) : (
         <span className="notes-panel__key-entry">
           <Tags aria-hidden="true" />
-          Give your colours a meaning
+          Give your colors a meaning
         </span>
       )}
     </button>

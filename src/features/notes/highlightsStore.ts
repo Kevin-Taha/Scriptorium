@@ -17,14 +17,14 @@ export interface NewHighlightInput {
   page: number;
   rects: HighlightRect[];
   text: string;
-  /** Defaults to the colour used last. */
+  /** Defaults to the color used last. */
   color?: NoteColor;
 }
 
 interface HighlightsState {
   docId: DocId | null;
   highlights: Highlight[];
-  /** Colour of the most recent highlight, for `H` and the next selection. */
+  /** Color of the most recent highlight, for `H` and the next selection. */
   lastColor: NoteColor;
 
   load(docId: DocId): Promise<void>;
@@ -88,7 +88,7 @@ export const useHighlightsStore = create<HighlightsState>()((set, get) => ({
       );
       return {
         highlights: [...saved, ...s.highlights.filter((h) => !ids.has(h.id))].sort(byPosition),
-        // Pick up where the reader left off: the colour of the most recent highlight.
+        // Pick up where the reader left off: the color of the most recent highlight.
         lastColor: s.highlights.length > 0 ? s.lastColor : (latest?.color ?? s.lastColor),
       };
     });

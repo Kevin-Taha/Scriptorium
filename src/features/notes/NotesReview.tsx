@@ -25,7 +25,7 @@ import {
   searchTerms,
   type ReviewFilters,
 } from './reviewFilter';
-import { adjacentItem, focusedItemId, neighbourItem } from './reviewFocus';
+import { adjacentItem, focusedItemId, neighborItem } from './reviewFocus';
 import { ReviewPageSlot } from './ReviewPageSlot';
 import { ReviewToolbar } from './ReviewToolbar';
 import { useReviewShortcuts } from './useReviewShortcuts';
@@ -105,7 +105,7 @@ export function NotesReview() {
     if (item) setFocusRequest({ id: item.id, page: item.page });
   }, []);
   const focusAfterDelete = useCallback((id: string) => {
-    const item = neighbourItem(visibleItemsRef.current, id);
+    const item = neighborItem(visibleItemsRef.current, id);
     if (item) requestAnimationFrame(() => setFocusRequest({ id: item.id, page: item.page }));
   }, []);
   useReviewShortcuts({ onExit: goBack, onFocusSearch: focusSearch, onFocusAdjacent: focusAdjacent });
@@ -160,7 +160,7 @@ export function NotesReview() {
           <SearchX />
         </div>
         <h2 className="empty-state__title">No notes match your filters</h2>
-        <p className="empty-state__body">Try a different search, or include more colours.</p>
+        <p className="empty-state__body">Try a different search, or include more colors.</p>
         <div className="empty-state__actions">
           <button type="button" className="btn" onClick={() => setFilters(NO_FILTERS)}>
             Clear filters

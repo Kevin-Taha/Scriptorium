@@ -99,7 +99,7 @@ function foldedHighlightText(highlight: { text: string }): string {
   return text;
 }
 
-/** A note or highlight satisfies the colour filter if any colour it carries is selected. */
+/** A note or highlight satisfies the color filter if any color it carries is selected. */
 export function matchesItemFilters(item: AnnotationItem, terms: string[], colors: NoteColor[]): boolean {
   if (colors.length > 0 && !annotationColors(item).some((color) => colors.includes(color))) return false;
   if (terms.length === 0) return true;
@@ -118,7 +118,7 @@ export function filterAnnotations(
   return items.filter((item) => item.id === keepId || matchesItemFilters(item, terms, filters.colors));
 }
 
-/** Items per colour; an item counts under every colour it carries. */
+/** Items per color; an item counts under every color it carries. */
 export function countAnnotationsByColor(items: AnnotationItem[]): Record<NoteColor, number> {
   const counts = { amber: 0, sage: 0, sky: 0, rose: 0, lavender: 0 };
   for (const item of items) for (const color of annotationColors(item)) counts[color] += 1;

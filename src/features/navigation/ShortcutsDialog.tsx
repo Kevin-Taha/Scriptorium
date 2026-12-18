@@ -55,7 +55,7 @@ const SECTIONS = GROUPS.map((group) => ({
 /** What the keys do, reached by pointer instead. */
 const POINTER_WAYS = [
   ['Add a note', 'Click the margin beside a page'],
-  ['Highlight or quote', 'Select text, then pick a colour or “Add margin note”'],
+  ['Highlight or quote', 'Select text, then pick a color or “Add margin note”'],
   ['Bookmark a page', 'Click the ribbon at its top-right corner'],
   ['Go to a page or chapter', 'Click the book’s title in the toolbar'],
   ['Zoom, focus mode, ruler, book map', 'Appearance (Aa) in the toolbar'],

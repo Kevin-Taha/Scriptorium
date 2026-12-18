@@ -9,7 +9,7 @@ export function isHighlightShortcut(event: KeyEvent & Pick<KeyboardEvent, 'repea
 }
 
 /**
- * `H` highlights the selected text in the colour used last. It does nothing
+ * `H` highlights the selected text in the color used last. It does nothing
  * (and swallows nothing) without a selection on a page, or while typing.
  */
 export function useHighlightShortcut(): void {

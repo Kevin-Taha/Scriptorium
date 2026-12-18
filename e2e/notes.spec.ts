@@ -3,7 +3,7 @@ import { addNote, goToPage, importFixture, waitForProgressSave, zoomIn } from '.
 
 test.beforeEach(async ({ page }) => importFixture(page));
 
-test('margin click creates an editable note, persists, changes colour and supports undo', {
+test('margin click creates an editable note, persists, changes color and supports undo', {
   tag: '@smoke',
 }, async ({ page }) => {
   await goToPage(page, 3);
@@ -17,7 +17,7 @@ test('margin click creates an editable note, persists, changes colour and suppor
   await waitForProgressSave(page);
   await page.reload();
   await expect(note).toBeVisible();
-  await note.getByRole('button', { name: /Change colour/ }).click();
+  await note.getByRole('button', { name: /Change color/ }).click();
   await note.getByRole('button', { name: 'Sage', exact: true }).click();
   await expect(note).toHaveAttribute('data-note-color', 'sage');
   await note.getByRole('button', { name: 'Delete note' }).click();

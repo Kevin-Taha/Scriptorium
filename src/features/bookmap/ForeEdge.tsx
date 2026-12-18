@@ -49,7 +49,7 @@ export const ForeEdge = memo(
           {chapters.map((chapter) => {
             const label = chapterLabel(chapter.title);
             const top = yOf(chapter.startPage);
-            // Near the top of a long chapter, centred on a short one.
+            // Near the top of a long chapter, centered on a short one.
             const y = Math.min(top + TAB_GAP / 2, (top + yOf(chapter.endPage)) / 2);
             if (!label || (y - lastTab < TAB_GAP && chapter !== current)) return null;
             lastTab = y;

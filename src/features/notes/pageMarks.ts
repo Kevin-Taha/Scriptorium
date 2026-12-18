@@ -12,8 +12,8 @@ export interface PageMark {
 
 /**
  * Where to put the margin marks of a page's highlights (given top to bottom): level with each
- * passage's first line, moved down rather than overlapping. Highlights of one colour on one line
- * share a mark, and colours without an icon get none.
+ * passage's first line, moved down rather than overlapping. Highlights of one color on one line
+ * share a mark, and colors without an icon get none.
  */
 export function pageMarks(highlights: Highlight[], meanings: ColorMeanings, pageHeight: number): PageMark[] {
   const marks: PageMark[] = [];

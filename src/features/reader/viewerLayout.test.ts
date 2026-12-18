@@ -214,7 +214,7 @@ describe('renderOrder', () => {
   const layout = computeLayout(uniform(10), 1);
   const top = (page: number) => layout.tops[page - 1];
 
-  it('renders the most visible page first, then neighbours by distance', () => {
+  it('renders the most visible page first, then neighbors by distance', () => {
     const viewportTop = top(5) + 600;
     const order = renderOrder(layout, viewportTop, viewportTop + 900, { first: 3, last: 8 });
     expect(order.slice(0, 2)).toEqual([6, 5]);
@@ -231,7 +231,7 @@ describe('renderOrder', () => {
 describe('rowLeft / pageSize', () => {
   const layout = computeLayout(uniform(3), 1);
 
-  it('centres the sheet and margin as one unit on whole pixels', () => {
+  it('centers the sheet and margin as one unit on whole pixels', () => {
     expect(rowLeft(layout, 1, 1501)).toBe(Math.floor((1501 - 612 - marginWidth) / 2));
     expect(rowLeft(layout, 1, 600)).toBe(minSidePadding);
   });

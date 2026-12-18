@@ -49,15 +49,15 @@ test('dark theme and page inversion persist after reload', async ({ page }) => {
   await importFixture(page);
   await page.getByRole('button', { name: 'Appearance' }).click();
   await page.getByRole('radio', { name: 'Dark' }).click();
-  await page.getByRole('switch', { name: /Invert page colours/ }).check();
+  await page.getByRole('switch', { name: /Invert page colors/ }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('.reader')).toHaveClass(/invert-pages/);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('.reader')).toHaveClass(/invert-pages/);
   await page.getByRole('button', { name: 'Appearance' }).click();
-  await expect(page.getByRole('switch', { name: /Invert page colours/ })).toBeChecked();
-  await page.getByRole('switch', { name: /Invert page colours/ }).uncheck();
+  await expect(page.getByRole('switch', { name: /Invert page colors/ })).toBeChecked();
+  await page.getByRole('switch', { name: /Invert page colors/ }).uncheck();
   await expect(page.locator('.reader')).not.toHaveClass(/invert-pages/);
   await page.getByRole('radio', { name: 'Sepia' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'sepia');
