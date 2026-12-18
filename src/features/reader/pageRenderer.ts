@@ -1,10 +1,12 @@
 import { TextLayer, type PageViewport, type RenderTask } from 'pdfjs-dist';
+import type { TextContent } from 'pdfjs-dist/types/src/display/api';
 import { pageCanvasContext } from '@/lib/pdf/canvas';
 import { resolveDestination } from '@/lib/pdf/outline';
 import type { PDFDocumentProxy, PDFPageProxy } from '@/lib/pdf/pdfjs';
 import type { PageRect, ReadingLocation } from '@/lib/types';
 import { detectPageFigures } from './pageFigures';
 import type { PageRange } from './viewerLayout';
+import { alignTextLayer } from './alignTextLayer';
 import { registerTextLayer, unregisterTextLayer } from './textSelection';
 
 /** Upper bound for a single canvas backing store (≈ 4096²), to bound memory at high zoom. */
@@ -40,6 +42,8 @@ interface PageSlot {
   canvasScale: number;
   canvasPixelRatio: number;
   textLayer: TextLayer | null;
+  /** The layer's text, held until its words have been aligned. */
+  textContent: TextContent | null;
   textScale: number;
   textDone: boolean;
   linksDone: boolean;
@@ -107,6 +111,7 @@ export class PageRenderer {
       canvasScale: 0,
       canvasPixelRatio: 0,
       textLayer: null,
+      textContent: null,
       textScale: 0,
       textDone: false,
       linksDone: false,
@@ -220,6 +225,7 @@ export class PageRenderer {
       slot.canvasScale !== this.scale ||
       slot.canvasPixelRatio !== pixelRatio() ||
       !slot.textDone ||
+      slot.textContent !== null ||
       slot.textScale !== this.scale ||
       !slot.linksDone
     );
@@ -242,6 +248,7 @@ export class PageRenderer {
       }
       if (job.cancelled) return;
       if (!slot.linksDone) await this.renderLinks(slot, page, job);
+      if (!job.cancelled && slot.textContent) await this.alignText(slot, page, job);
       if (!job.cancelled && !slot.figuresDone) this.renderFigures(slot, page);
     } catch (error) {
       if (job.cancelled || isCancellation(error)) return;
@@ -302,9 +309,19 @@ export class PageRenderer {
     const container = slot.els.textLayer;
     container.replaceChildren();
     if (page.userUnit !== 1) container.style.setProperty('--user-unit', String(page.userUnit));
+    let content: TextContent;
+    try {
+      content = await page.getTextContent();
+    } catch {
+      // Pages without extractable text simply have no selectable layer.
+      content = { items: [], styles: {}, lang: null };
+    }
+    if (job.cancelled) return;
+    slot.textContent = content;
     const scale = this.scale;
     const textLayer = new TextLayer({
-      textContentSource: page.streamTextContent(),
+      // Read once, then used again to line the words up with the page.
+      textContentSource: content,
       container,
       viewport: page.getViewport({ scale }),
     });
@@ -322,6 +339,23 @@ export class PageRenderer {
     registerTextLayer(container, end);
     slot.textDone = true;
     slot.textScale = scale;
+  }
+
+  /** After the page is usable; a job cancelled meanwhile leaves it for the next one. */
+  private async alignText(slot: PageSlot, page: PDFPageProxy, job: Job): Promise<void> {
+    const { textLayer, textContent } = slot;
+    if (!textLayer || !textContent) return;
+    try {
+      await alignTextLayer(
+        page,
+        textLayer,
+        textContent,
+        () => !job.cancelled && slot.textLayer === textLayer,
+      );
+    } catch {
+      // The layer stays usable as pdf.js laid it out.
+    }
+    if (!job.cancelled) slot.textContent = null;
   }
 
   private async renderLinks(slot: PageSlot, page: PDFPageProxy, job: Job): Promise<void> {
@@ -445,6 +479,7 @@ export class PageRenderer {
     if (slot.textLayer && !slot.textDone) {
       slot.textLayer.cancel();
       slot.textLayer = null;
+      slot.textContent = null;
       slot.els.textLayer.replaceChildren();
     }
   }
@@ -458,6 +493,7 @@ export class PageRenderer {
     slot.canvasPixelRatio = 0;
     if (slot.textLayer) slot.textLayer.cancel();
     slot.textLayer = null;
+    slot.textContent = null;
     slot.textDone = false;
     slot.textScale = 0;
     unregisterTextLayer(slot.els.textLayer);
