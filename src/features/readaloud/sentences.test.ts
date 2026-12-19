@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPageText, type TextItemLike } from '../search/pageText';
-import { splitSentences } from './sentences';
+import { sentenceAt, splitSentences } from './sentences';
 
 const line = (str: string, y: number): TextItemLike => ({
   str,
@@ -60,5 +60,27 @@ describe('splitSentences', () => {
 
   it('returns nothing for an empty page', () => {
     expect(splitSentences(makePage(1))).toEqual([]);
+  });
+});
+
+describe('sentenceAt', () => {
+  const page = makePage(1, 'Alpha beta gamma.', 'Delta epsilon zeta.', 'Eta theta iota.');
+  const sentences = splitSentences(page);
+  // Lines sit at about 0.23, 0.25 and 0.27 of the page height, from the left margin (0.118).
+  const line = (index: number) => sentences[index].y + 0.005;
+
+  it('picks the sentence under the point', () => {
+    expect(sentenceAt(page, sentences, 0.15, line(0))).toBe(0);
+    expect(sentenceAt(page, sentences, 0.15, line(2))).toBe(2);
+  });
+
+  it('picks the nearer line when the point falls between two', () => {
+    const between = (sentences[0].y + sentences[1].y) / 2 + 0.012;
+    expect(sentenceAt(page, sentences, 0.15, between)).toBe(1);
+  });
+
+  it('picks nothing far from any text', () => {
+    expect(sentenceAt(page, sentences, 0.15, 0.7)).toBe(-1);
+    expect(sentenceAt(page, [], 0.15, 0.25)).toBe(-1);
   });
 });

@@ -10,6 +10,7 @@ import {
   setReadAloudRate,
   setSpeechEngine,
   skipSentence,
+  startReadAloud,
   stopReadAloud,
   toggleReadAloud,
   useReadAloudStore,
@@ -65,6 +66,12 @@ function openBook(pages: string[][], at: ReadingLocation = { page: 1, offset: 0 
   return { scrollTo };
 }
 
+/** Opens the reading (paused, as the toolbar button does) and presses play. */
+async function startPlaying() {
+  await startReadAloud();
+  toggleReadAloud();
+}
+
 beforeEach(() => {
   stopReadAloud();
   useReadAloudStore.setState({ rate: 1 });
@@ -77,12 +84,94 @@ afterEach(() => {
 });
 
 describe('read aloud playback', () => {
+  it('opens paused and silent, with the first sentence marked, until play is pressed', async () => {
+    openBook([['One. Two.']]);
+    const voice = fakeVoice();
+    setSpeechEngine(voice.engine);
+
+    await startReadAloud();
+    expect(state().status).toBe('paused');
+    expect(state().reading?.sentence.text).toBe('One.');
+    expect(voice.spoken).toEqual([]);
+
+    toggleReadAloud();
+    await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
+    expect(state().status).toBe('playing');
+  });
+
+  it('closes again when the book has nothing to read', async () => {
+    openBook([[]]);
+    setSpeechEngine(fakeVoice().engine);
+    await startReadAloud();
+    expect(state().status).toBe('idle');
+  });
+
+  describe('clicking a line', () => {
+    /** A page sheet 1000 × 1000 px at the origin; `clickAt` clicks it at fractions of its size. */
+    function pageSheet(page: number) {
+      const sheet = document.body.appendChild(document.createElement('div'));
+      sheet.className = 'page-sheet';
+      sheet.dataset.page = String(page);
+      sheet.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 1000);
+      return {
+        sheet,
+        clickAt: (x: number, y: number) =>
+          sheet.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, clientX: x * 1000, clientY: y * 1000 }),
+          ),
+      };
+    }
+
+    it('jumps the reading to that line, and stays paused if it was paused', async () => {
+      openBook([['One.', 'Two.', 'Three.']]);
+      const voice = fakeVoice();
+      setSpeechEngine(voice.engine);
+      const { sheet, clickAt } = pageSheet(1);
+      await startReadAloud();
+
+      // The third line's baseline is at 560 of 792 points.
+      clickAt(0.15, 1 - 560 / 792 - 0.005);
+      await vi.waitFor(() => expect(state().reading?.sentence.text).toBe('Three.'));
+      expect(state().status).toBe('paused');
+      expect(voice.spoken).toEqual([]);
+      sheet.remove();
+    });
+
+    it('speaks from that line when playing', async () => {
+      openBook([['One.', 'Two.', 'Three.']]);
+      const voice = fakeVoice();
+      setSpeechEngine(voice.engine);
+      const { sheet, clickAt } = pageSheet(1);
+      await startPlaying();
+      await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
+
+      clickAt(0.15, 1 - 586 / 792 - 0.005);
+      await vi.waitFor(() => expect(voice.texts()).toEqual(['One.', 'Two.']));
+      expect(state().status).toBe('playing');
+      sheet.remove();
+    });
+
+    it('ignores clicks away from any text and clicks on buttons', async () => {
+      openBook([['One.', 'Two.']]);
+      setSpeechEngine(fakeVoice().engine);
+      const { sheet, clickAt } = pageSheet(1);
+      await startReadAloud();
+
+      clickAt(0.5, 0.9);
+      const button = sheet.appendChild(document.createElement('button'));
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 150, clientY: 250 }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(state().reading?.sentence.text).toBe('One.');
+      sheet.remove();
+    });
+  });
+
   it('reads sentence by sentence, across pages, and ends at the last one', async () => {
     openBook([['One. Two.'], [], ['Three.']]);
     const voice = fakeVoice();
     setSpeechEngine(voice.engine);
 
-    toggleReadAloud();
+    await startPlaying();
     await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
     expect(state().status).toBe('playing');
     expect(state().reading?.sentence.text).toBe('One.');
@@ -102,7 +191,7 @@ describe('read aloud playback', () => {
     openBook([['Above. Below.', 'Next line.']], { page: 1, offset: 0.26 });
     const voice = fakeVoice();
     setSpeechEngine(voice.engine);
-    toggleReadAloud();
+    await startPlaying();
     await vi.waitFor(() => expect(voice.texts()).toEqual(['Next line.']));
   });
 
@@ -110,7 +199,7 @@ describe('read aloud playback', () => {
     openBook([['One. Two.']]);
     const voice = fakeVoice();
     setSpeechEngine(voice.engine);
-    toggleReadAloud();
+    await startPlaying();
     await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
     voice.done();
     await vi.waitFor(() => expect(voice.texts()).toEqual(['One.', 'Two.']));
@@ -128,7 +217,7 @@ describe('read aloud playback', () => {
     openBook([['One. Two.'], ['Three.']]);
     const voice = fakeVoice();
     setSpeechEngine(voice.engine);
-    toggleReadAloud();
+    await startPlaying();
     await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
 
     await skipSentence(1);
@@ -150,7 +239,7 @@ describe('read aloud playback', () => {
     openBook([['One.']]);
     const voice = fakeVoice();
     setSpeechEngine(voice.engine);
-    toggleReadAloud();
+    await startPlaying();
     await vi.waitFor(() => expect(voice.spoken).toHaveLength(1));
     setReadAloudRate(1.5);
     await vi.waitFor(() => expect(voice.spoken).toHaveLength(2));
@@ -164,7 +253,7 @@ describe('read aloud playback', () => {
     const voice = fakeVoice();
     setSpeechEngine(voice.engine);
 
-    toggleReadAloud();
+    await startPlaying();
     await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
     viewport.dispatchEvent(new Event('wheel', { bubbles: true }));
     expect(state().following).toBe(false);

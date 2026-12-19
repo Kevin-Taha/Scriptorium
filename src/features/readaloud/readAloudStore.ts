@@ -4,7 +4,8 @@ import { useReaderStore } from '../reader/readerStore';
 import type { PageText } from '../search/pageText';
 import { extractPage, getTextIndex } from '../search/textIndex';
 import { createTimedEngine, type SpeechEngine } from './engine';
-import { type Sentence, splitSentences } from './sentences';
+import { readPageSelection } from '../notes/selectionNote';
+import { type Sentence, sentenceAt, splitSentences } from './sentences';
 
 export const RATES = [0.8, 1, 1.25, 1.5, 1.75, 2] as const;
 
@@ -115,6 +116,21 @@ async function firstVisible(): Promise<Cursor | null> {
   return index >= 0 ? { page: at.page, index } : move({ page: at.page, index: sentences.length - 1 }, 1);
 }
 
+/** The sentence at a point on a page (fractions of the page), or null if the point is not near any text. */
+async function sentenceAtPoint(page: number, x: number, y: number): Promise<Cursor | null> {
+  const { pageText, sentences } = await loadPage(page);
+  const index = sentenceAt(pageText, sentences, x, y);
+  return index >= 0 ? { page, index } : null;
+}
+
+/** The sentence where the start of the current text selection lies, if there is a selection. */
+async function atSelection(): Promise<Cursor | null> {
+  const selection = readPageSelection();
+  const first = selection?.rects[0];
+  if (!selection || !first) return null;
+  return sentenceAtPoint(selection.page, first.x + 0.002, first.y + first.h / 2);
+}
+
 // ------------------------------------------------------------------ following
 
 /** Fraction of a page kept above the sentence when the view scrolls to it. */
@@ -135,11 +151,11 @@ function follow({ sentence }: Reading): void {
   controller.scrollTo({ page: sentence.page, offset: clamp(sentence.y - LEAD, 0, 1) }, { smooth: true });
 }
 
-/** The reader taking the scroll back: wheel, touch, a click or drag on the pages, or a scrolling key. */
+/** What the reader does on the pages while a reading is open: scrolling away, or clicking a line to jump to it. */
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 let detach: (() => void) | null = null;
 
-function watchForScrolling(): void {
+function watchPages(): void {
   if (detach) return;
   const away = (event: Event) => {
     const target = event.target as Element | null;
@@ -148,10 +164,24 @@ function watchForScrolling(): void {
     if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return;
     if (useReadAloudStore.getState().following) useReadAloudStore.setState({ following: false });
   };
+  // A click on a line (not a drag that selected text, nor a link or button) moves the reading there.
+  const jump = (event: MouseEvent) => {
+    const target = event.target as Element | null;
+    const sheet = target?.closest<HTMLElement>('.page-sheet');
+    if (!sheet || !window.getSelection()?.isCollapsed) return;
+    if (target?.closest('a, button, input, textarea, select, [contenteditable]')) return;
+    const box = sheet.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return;
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    void jumpTo(Number(sheet.dataset.page), x, y);
+  };
   const events = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
   for (const name of events) document.addEventListener(name, away, { capture: true, passive: true });
+  document.addEventListener('click', jump);
   detach = () => {
     for (const name of events) document.removeEventListener(name, away, { capture: true });
+    document.removeEventListener('click', jump);
     detach = null;
   };
 }
@@ -170,9 +200,9 @@ async function show(at: Cursor): Promise<Reading> {
 async function play(from: Cursor | null): Promise<void> {
   const mine = ++run;
   engine.cancel();
-  watchForScrolling();
+  watchPages();
   try {
-    let at = from ?? (await firstVisible());
+    let at = from ?? (await atSelection()) ?? (await firstVisible());
     while (at && mine === run) {
       const reading = await show(at);
       if (mine !== run) return;
@@ -189,13 +219,34 @@ async function play(from: Cursor | null): Promise<void> {
   }
 }
 
-/** Plays when idle, resumes when paused, pauses when playing. */
+/**
+ * Opens a reading without speaking: the player appears, paused, with the first sentence marked,
+ * so nothing is heard until the reader presses play. It begins at the selected text if there is
+ * any, otherwise at the top of the view.
+ */
+export async function startReadAloud(): Promise<void> {
+  if (useReadAloudStore.getState().status !== 'idle') return;
+  const mine = ++run;
+  useReadAloudStore.setState({ status: 'paused', following: true });
+  watchPages();
+  try {
+    const at = (await atSelection()) ?? (await firstVisible());
+    if (mine !== run) return;
+    if (!at) stopReadAloud();
+    else follow(await show(at));
+  } catch {
+    if (mine === run) stopReadAloud();
+  }
+}
+
+/** Pauses when playing, plays from the marked sentence when paused. */
 export function toggleReadAloud(): void {
   const { status } = useReadAloudStore.getState();
-  if (status === 'playing') pauseReadAloud();
+  if (status === 'idle') void startReadAloud();
+  else if (status === 'playing') pauseReadAloud();
   else {
     useReadAloudStore.setState({ following: true });
-    void play(status === 'paused' ? cursor : null);
+    void play(cursor);
   }
 }
 
@@ -242,6 +293,18 @@ async function resumeAt(at: Cursor, status: ReadAloudStatus): Promise<void> {
   useReadAloudStore.setState({ following: true });
   if (status === 'playing') return play(at);
   follow(await show(at));
+}
+
+/** Moves the reading to the sentence at a point on a page; keeps playing, or stays paused on it. */
+async function jumpTo(page: number, x: number, y: number): Promise<void> {
+  if (useReadAloudStore.getState().status === 'idle') return;
+  try {
+    const at = await sentenceAtPoint(page, x, y);
+    const { status } = useReadAloudStore.getState();
+    if (at && status !== 'idle') await resumeAt(at, status);
+  } catch {
+    // The page could not be read; the reading carries on where it was.
+  }
 }
 
 export function setReadAloudRate(rate: number): void {

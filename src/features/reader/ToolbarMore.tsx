@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Crop, MoreHorizontal, NotebookText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Crop, MoreHorizontal, NotebookText, Volume2 } from 'lucide-react';
 import { ariaKeyShortcuts } from '../commands/keys';
 import { useHistoryStore } from '../navigation/historyStore';
 import { formatPageRef } from '../navigation/pageLabels';
+import { startReadAloud, stopReadAloud, useReadAloudStore } from '../readaloud/readAloudStore';
 import { useReaderStore } from './readerStore';
 
 const PHONE_QUERY = '(max-width: 600px)';
@@ -27,6 +28,7 @@ export function ToolbarMore({
   const back = useHistoryStore((s) => s.back.at(-1));
   const forward = useHistoryStore((s) => s.forward.at(-1));
   const labels = useReaderStore((s) => s.pageLabels);
+  const reading = useReadAloudStore((s) => s.status !== 'idle');
 
   useEffect(() => {
     if (!open) return;
@@ -119,6 +121,14 @@ export function ToolbarMore({
           >
             <Crop aria-hidden="true" />
             <span className="reader__more-label">Capture figure</span>
+          </button>
+          <button
+            type="button"
+            className="reader__more-item"
+            onClick={() => choose(() => (reading ? stopReadAloud() : void startReadAloud()))}
+          >
+            <Volume2 aria-hidden="true" />
+            <span className="reader__more-label">{reading ? 'Stop reading aloud' : 'Read aloud'}</span>
           </button>
           <button
             type="button"

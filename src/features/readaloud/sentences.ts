@@ -57,3 +57,27 @@ export function splitSentences(pageText: PageText): Sentence[] {
   }
   return sentences;
 }
+
+/** A click this far (a share of the page) from the nearest line of a sentence still picks it. */
+const PICK_SLACK = 0.02;
+
+/**
+ * The sentence nearest the point `(x, y)`, given as fractions of the page, or -1 if none is within
+ * a line's reach. Points between two lines go to the closer one.
+ */
+export function sentenceAt(pageText: PageText, sentences: readonly Sentence[], x: number, y: number): number {
+  let best = -1;
+  let bestDistance = PICK_SLACK;
+  sentences.forEach((sentence, index) => {
+    for (const rect of rangeRects(pageText, sentence.start, sentence.end)) {
+      const dx = Math.max(rect.x - x, 0, x - (rect.x + rect.width));
+      const dy = Math.max(rect.y - y, 0, y - (rect.y + rect.height));
+      const distance = Math.hypot(dx, dy);
+      if (distance <= bestDistance) {
+        best = index;
+        bestDistance = distance;
+      }
+    }
+  });
+  return best;
+}

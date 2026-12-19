@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { LocateFixed, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
-import { ariaKeyShortcuts, withShortcut } from '../commands/keys';
 import {
   followReadAloud,
   RATES,
@@ -36,9 +35,8 @@ export function ReadAloudPlayer() {
       <button
         type="button"
         className="btn btn--ghost btn--icon tooltip tooltip--below"
-        data-tooltip={withShortcut(playing ? 'Pause' : 'Resume', 'read-aloud')}
-        aria-label={playing ? 'Pause' : 'Resume'}
-        aria-keyshortcuts={ariaKeyShortcuts('read-aloud')}
+        data-tooltip={playing ? 'Pause' : 'Play'}
+        aria-label={playing ? 'Pause' : 'Play'}
         onClick={toggleReadAloud}
       >
         {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
