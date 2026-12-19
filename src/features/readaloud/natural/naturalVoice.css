@@ -1,0 +1,37 @@
+/* The natural voice's download dialog; the frame comes from .storage-dialog. */
+.voice-dialog {
+  width: min(460px, calc(100vw - 2 * var(--space-4)));
+}
+
+.voice-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.voice-dialog__note {
+  color: var(--color-text-secondary);
+}
+
+.voice-dialog__bar {
+  overflow: hidden;
+  height: 6px;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-full);
+}
+.voice-dialog__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: inherit;
+  transition: width var(--duration-fast) linear;
+}
+
+.voice-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

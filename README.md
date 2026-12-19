@@ -86,6 +86,7 @@ and progress.
 - **Chapter progress:** a hairline under the toolbar that fills as you read.
 - **Bookmarks:** click the ribbon on a page or press <kbd>B</kbd>.
 - **Define:** select a word and press <kbd>D</kbd> for its dictionary entry, from Wiktionary.
+- **Read aloud:** the speaker button reads the book sentence by sentence while the current one is highlighted. It starts paused; click a line to jump there. Uses your browser's voices, or an optional natural voice (a one-time 353 MB download that runs on your device and needs WebGPU).
 - **Long books:** pages render as you reach them, so 1,000-page textbooks stay quick.
 - **Backups:** export everything to one file and restore it anywhere.
 - **Offline:** once installed, your library opens without a connection.
@@ -178,6 +179,7 @@ src/
     bookmap/    The book map along the reader's right edge
     focus/      Focus mode and the reading ruler
     define/     Dictionary lookups (Wiktionary)
+    readaloud/  Read aloud: sentences, playback, browser voices, the optional natural voice
     notes/      Margin notes (bold/italic editing), collated review, Markdown export
     search/     Full-text index and in-page highlights
     settings/   Library & storage: linked folder, backups, persistent storage

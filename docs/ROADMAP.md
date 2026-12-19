@@ -172,7 +172,7 @@ builds on the dependable local reading and note-taking loop.
 - **Define:** ✅ select a word and press <kbd>D</kbd> for its dictionary entry from Wiktionary (online). Still to come: an optional offline dictionary download.
 - **Rich notes:** ✅ bold and italic (<kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd>); Markdown and LaTeX if readers need more.
 - **Flashcards:** create spaced-repetition cards from notes for a later review session ([#6](https://github.com/Kevin-Taha/Scriptorium/issues/6)).
-- **Read aloud:** listen with a high-quality, local voice while the current sentence is highlighted ([#7](https://github.com/Kevin-Taha/Scriptorium/issues/7)).
+- ✅ **Read aloud:** listen while the current sentence is highlighted, with the browser's voices or an optional natural voice that runs on the device (WebGPU, 353 MB download). Still to come: more voices and languages, units and symbols read aloud correctly ([#7](https://github.com/Kevin-Taha/Scriptorium/issues/7)).
 - **Ink notes:** support handwriting and drawing with pen devices.
 - **Annotated PDF export:** export compatible notes and highlights into a copy of the PDF.
 

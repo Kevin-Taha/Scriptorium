@@ -15,6 +15,57 @@ const PDFJS_ASSET_DIRS = ['cmaps', 'standard_fonts', 'wasm', 'iccs'];
  * fonts, and WASM decoders — under `/pdfjs/` so documents with CJK text,
  * non-embedded fonts, or JPEG2000 images render correctly offline.
  */
+/**
+ * The optional natural voice runs on onnxruntime-web and a small phonemizer, both self-hosted under
+ * `/voice/` so the CSP can stay on `'self'` and nothing is fetched from a CDN. The files are large
+ * and only wanted after opt-in, so they are emitted but kept out of the service worker's precache;
+ * the voice dialog stores them itself when someone downloads the voice.
+ */
+// Neither package exports its package.json, so find them by their place in node_modules.
+const ortDist = path.resolve('node_modules/onnxruntime-web/dist');
+const misakiData = path.resolve('node_modules/misaki-js/data');
+const VOICE_FILES: Record<string, string> = {
+  'ort-wasm-simd-threaded.jsep.mjs': path.join(ortDist, 'ort-wasm-simd-threaded.jsep.mjs'),
+  'ort-wasm-simd-threaded.jsep.wasm': path.join(ortDist, 'ort-wasm-simd-threaded.jsep.wasm'),
+  ...Object.fromEntries(
+    [
+      'spacy-tokenizer.json',
+      'tagger.json',
+      'us_gold.json',
+      'us_silver.json',
+      'bart-us.json',
+      'bart-us.bin',
+    ].map((name) => [`misaki/${name}`, path.join(misakiData, name)]),
+  ),
+};
+
+function naturalVoiceAssets(): Plugin {
+  return {
+    name: 'scriptorium:natural-voice-assets',
+    configureServer(server) {
+      server.middlewares.use('/voice', (req, res, next) => {
+        const rel = decodeURIComponent((req.url ?? '').split('?')[0]).replace(/^\/+/, '');
+        const file = VOICE_FILES[rel];
+        if (!file) return next();
+        res.setHeader('Cache-Control', 'no-cache');
+        if (file.endsWith('.mjs')) res.setHeader('Content-Type', 'text/javascript');
+        createReadStream(file).pipe(res);
+      });
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        // onnxruntime-web names its own copy of the wasm in the worker bundle. The worker is pointed
+        // at the `voice/` copy instead, so drop that one rather than precache 21 MB under assets/.
+        for (const key of Object.keys(bundle)) if (/ort-wasm.*\.wasm$/.test(key)) delete bundle[key];
+        for (const [name, file] of Object.entries(VOICE_FILES)) {
+          this.emitFile({ type: 'asset', fileName: `voice/${name}`, source: readFileSync(file) });
+        }
+      },
+    },
+  };
+}
+
 function pdfjsAssets(): Plugin {
   return {
     name: 'scriptorium:pdfjs-assets',
@@ -73,13 +124,16 @@ function contentSecurityPolicy(): Plugin {
         const extra = (...sources: string[]) => (google ? sources : []);
         const policy = [
           "default-src 'self'",
-          ["script-src 'self'", ...hashes, ...extra(`${signIn}client`)].join(' '),
+          ["script-src 'self' 'wasm-unsafe-eval'", ...hashes, ...extra(`${signIn}client`)].join(' '),
           ["style-src 'self'", ...extra(`${signIn}style`)].join(' '),
           "img-src 'self' data: blob:",
           "font-src 'self' data:",
           [
             "connect-src 'self'",
             'https://en.wiktionary.org',
+            // The optional natural voice downloads its model from Hugging Face, which redirects to its CDN.
+            'https://huggingface.co',
+            'https://*.hf.co',
             ...extra('https://www.googleapis.com', signIn),
           ].join(' '),
           ...(google ? [`frame-src 'self' ${signIn}`] : []),
@@ -148,7 +202,7 @@ export default defineConfig({
   // Browser storage belongs to an exact address, so a fallback port would open an empty library.
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  plugins: [react(), pdfjsAssets(), contentSecurityPolicy(), offlineApp()],
+  plugins: [react(), pdfjsAssets(), naturalVoiceAssets(), contentSecurityPolicy(), offlineApp()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

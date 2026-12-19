@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Crop, LibraryBig, NotebookText, PanelLeft, Search } from 'lucide-react';
+import { Crop, LibraryBig, NotebookText, PanelLeft, Search, Volume2 } from 'lucide-react';
 import { AppearanceMenu } from '@/app/AppearanceMenu';
 import { navigate } from '@/app/router';
 import { usePagesInverted, useSettingsStore } from '@/app/settingsStore';
@@ -33,6 +33,9 @@ import { PageNoteMarkers } from '../notes/PageNoteMarkers';
 import { SelectionNotePopover } from '../notes/SelectionNotePopover';
 import { GoToPalette } from '../palette/GoToPalette';
 import { openGoTo } from '../palette/paletteStore';
+import { ReadAloudHighlight } from '../readaloud/ReadAloudHighlight';
+import { ReadAloudPlayer } from '../readaloud/ReadAloudPlayer';
+import { startReadAloud, stopReadAloud, useReadAloudStore } from '../readaloud/readAloudStore';
 import { SearchHighlights } from '../search/SearchHighlights';
 import { useSearchShortcut } from '../search/useSearchShortcut';
 import type { FigureClickHandler } from './pageRenderer';
@@ -45,6 +48,7 @@ const renderMargin = (page: number, size: PageSize) => <MarginColumn page={page}
 const renderAnnotations = (page: number, size: PageSize) => (
   <>
     <PageHighlights page={page} size={size} />
+    <ReadAloudHighlight page={page} />
     <SearchHighlights page={page} size={size} />
     <PageNoteMarkers page={page} />
     <BookmarkRibbon page={page} />
@@ -133,6 +137,7 @@ export function ReaderView() {
           {/* Mounted after the ruler so the map (and its preview card) paint above the ruler's veil. */}
           {readingRuler && <ReadingRuler />}
           {bookMap && <BookMap />}
+          <ReadAloudPlayer />
           <ReturnPill />
           {capturing || figure ? (
             <FigureCaptureControls
@@ -167,6 +172,7 @@ function ReaderToolbar({
   const chapterProgress = useSettingsStore((s) => s.chapterProgress);
   const section = useCurrentSection();
   const noteCount = useAnnotationCount();
+  const reading = useReadAloudStore((s) => s.status !== 'idle');
   const openReview = () => docId && navigate({ name: 'review', docId });
 
   return (
@@ -227,6 +233,16 @@ function ReaderToolbar({
       <div className="reader__toolbar-group reader__toolbar-group--end">
         <PageIndicator />
         <AppearanceMenu />
+        <button
+          type="button"
+          className="btn btn--ghost btn--icon tooltip tooltip--below reader__read-aloud"
+          data-tooltip={reading ? 'Stop reading aloud' : 'Read aloud'}
+          aria-label={reading ? 'Stop reading aloud' : 'Read aloud'}
+          aria-pressed={reading}
+          onClick={() => (reading ? stopReadAloud() : void startReadAloud())}
+        >
+          <Volume2 aria-hidden="true" />
+        </button>
         <button
           type="button"
           className="btn btn--ghost btn--icon tooltip tooltip--below reader__capture"
