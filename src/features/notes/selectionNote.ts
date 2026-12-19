@@ -1,4 +1,4 @@
-import type { HighlightRect } from '@/lib/types';
+import type { HighlightPassage } from '@/lib/types';
 import { highlightRectsFor, textLineRects } from './highlightRects';
 import { useNotesStore } from './notesStore';
 
@@ -13,15 +13,10 @@ export function normalizeQuote(raw: string, maxLength = MAX_QUOTE_LENGTH): strin
   return `${text.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
-export interface PageSelection {
-  page: number;
+export interface PageSelection extends HighlightPassage {
   /** Vertical anchor as a fraction (0..1) of the page height: the middle of the first selected line. */
   y: number;
   quote: string;
-  /** The selected passage, for a highlight (longer than `quote` allows). */
-  text: string;
-  /** One rectangle per run of selected text, as fractions of the page box. */
-  rects: HighlightRect[];
   /** Viewport rectangle of the last selected line. */
   endRect: DOMRect;
   /** True when the selection spans more than one line of text. */
@@ -33,18 +28,9 @@ function sheetOf(node: Node | null): HTMLElement | null {
   return element?.closest<HTMLElement>('.page-sheet') ?? null;
 }
 
-/**
- * Describes the current text selection if it lies within one page sheet,
- * otherwise returns null (collapsed, empty, or spanning pages).
- */
-export function readPageSelection(selection: Selection | null = window.getSelection()): PageSelection | null {
-  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
-  const range = selection.getRangeAt(0);
-  const sheet = sheetOf(range.startContainer);
-  if (!sheet || sheet !== sheetOf(range.endContainer)) return null;
-
+function readSheet(sheet: HTMLElement, range: Range, raw: string): PageSelection | null {
   const page = Number(sheet.dataset.page);
-  const text = normalizeQuote(selection.toString(), MAX_HIGHLIGHT_TEXT_LENGTH);
+  const text = normalizeQuote(raw, MAX_HIGHLIGHT_TEXT_LENGTH);
   const sheetRect = sheet.getBoundingClientRect();
   if (!Number.isInteger(page) || !text || sheetRect.height <= 0) return null;
 
@@ -62,6 +48,45 @@ export function readPageSelection(selection: Selection | null = window.getSelect
     rects: highlightRectsFor(clientRects, sheetRect),
     endRect: last,
     multiline: last.top - first.top > first.height / 2,
+  };
+}
+
+/** Reads a PDF selection in document order, even when dragged backwards across a page break. */
+export function readPageSelection(selection: Selection | null = window.getSelection()): PageSelection | null {
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  const start = sheetOf(range.startContainer);
+  const end = sheetOf(range.endContainer);
+  if (!start || !end) return null;
+  if (start === end) return readSheet(start, range, selection.toString());
+
+  // Clip to PDF text layers: the DOM between pages also contains overlays and margin notes.
+  const root = range.commonAncestorContainer;
+  if (!(root instanceof Element)) return null;
+  const parts: PageSelection[] = [];
+  for (const sheet of root.querySelectorAll<HTMLElement>('.page-sheet')) {
+    const layer = sheet.querySelector('.textLayer');
+    if (!layer || !range.intersectsNode(layer)) continue;
+    const slice = range.cloneRange();
+    if (!layer.contains(range.startContainer)) slice.setStart(layer, 0);
+    if (!layer.contains(range.endContainer)) slice.setEnd(layer, layer.childNodes.length);
+    // Unlike Selection.toString(), Range.toString() drops pdf.js line breaks.
+    const content = slice.cloneContents();
+    for (const br of content.querySelectorAll('br')) br.replaceWith(' ');
+    const part = readSheet(sheet, slice, content.textContent ?? '');
+    if (part) parts.push(part);
+  }
+
+  const [first, ...rest] = parts;
+  if (!first || !rest.length) return first ?? null;
+  const text = normalizeQuote(parts.map((part) => part.text).join(' '), MAX_HIGHLIGHT_TEXT_LENGTH);
+  return {
+    ...first,
+    text,
+    quote: normalizeQuote(text),
+    continuations: rest.map(({ page, rects }) => ({ page, rects })),
+    endRect: rest.at(-1)!.endRect,
+    multiline: true,
   };
 }
 

@@ -6,6 +6,7 @@ import { clamp } from '@/lib/util';
 import { useBookmarksStore } from '../navigation/bookmarksStore';
 import { pageLabelFor } from '../navigation/pageLabels';
 import type { AnnotationItem } from '../notes/annotations';
+import { highlightsForPage } from '../notes/highlightRects';
 import { useHighlightsStore } from '../notes/highlightsStore';
 import { plainNoteText } from '../notes/noteFormat';
 import { useNotesStore } from '../notes/notesStore';
@@ -73,7 +74,7 @@ export function PreviewCard({ pdf, docId, page, pageCount, snapped, y, compact }
   const onPage = useMemo(
     () => ({
       notes: notes.filter((n) => n.page === page),
-      highlights: highlights.filter((h) => h.page === page),
+      highlights: highlightsForPage(highlights, page),
       summary: describePage(page, notes, highlights, bookmarks),
     }),
     [page, notes, highlights, bookmarks],

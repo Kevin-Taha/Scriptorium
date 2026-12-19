@@ -8,15 +8,13 @@ import {
   putHighlight,
 } from '@/lib/storage/repository';
 import { onBookDataMerged } from '@/lib/sync/apply';
-import type { DocId, Highlight, HighlightRect, NoteColor } from '@/lib/types';
+import type { DocId, Highlight, HighlightPassage, NoteColor } from '@/lib/types';
 import { createId } from '@/lib/util';
 import { useReaderStore } from '../reader/readerStore';
 import { reconcileRecords } from '../sync/liveMerge';
+import { highlightsForPage } from './highlightRects';
 
-export interface NewHighlightInput {
-  page: number;
-  rects: HighlightRect[];
-  text: string;
+export interface NewHighlightInput extends HighlightPassage {
   /** Defaults to the color used last. */
   color?: NoteColor;
 }
@@ -94,7 +92,7 @@ export const useHighlightsStore = create<HighlightsState>()((set, get) => ({
     });
   },
 
-  addHighlight({ page, rects, text, color }) {
+  addHighlight({ page, rects, continuations, text, color }) {
     const { docId, lastColor } = get();
     if (!docId) throw new Error('No document is open.');
     const now = Date.now();
@@ -103,6 +101,7 @@ export const useHighlightsStore = create<HighlightsState>()((set, get) => ({
       docId,
       page,
       rects,
+      ...(continuations && { continuations }),
       text,
       color: color ?? lastColor,
       createdAt: now,
@@ -146,7 +145,7 @@ export const useHighlightsStore = create<HighlightsState>()((set, get) => ({
 /** Highlights on a single page, top to bottom. */
 export function useHighlightsForPage(page: number): Highlight[] {
   const highlights = useHighlightsStore((s) => s.highlights);
-  return useMemo(() => highlights.filter((h) => h.page === page), [highlights, page]);
+  return useMemo(() => highlightsForPage(highlights, page).sort(byPosition), [highlights, page]);
 }
 
 /** The highlight with this id, if it still exists. */

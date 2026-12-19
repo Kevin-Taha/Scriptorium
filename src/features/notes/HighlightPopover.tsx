@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { MessageSquarePlus, Trash2 } from 'lucide-react';
 import { ColorKeyButton } from './ColorKeyEntry';
 import { addNoteForHighlight, deleteHighlightWithUndo } from './highlightActions';
-import { highlightAt } from './highlightRects';
+import { highlightAt, highlightsForPage } from './highlightRects';
 import { useHighlightUiStore } from './highlightUi';
 import { useHighlight, useHighlightsStore } from './highlightsStore';
 import { useFloatingPosition } from './floatingPosition';
@@ -27,7 +27,7 @@ function highlightUnder(target: EventTarget | null, clientX: number, clientY: nu
   const sheet = target instanceof Element ? target.closest<HTMLElement>('.page-sheet') : null;
   if (!sheet) return null;
   const page = Number(sheet.dataset.page);
-  const pageHighlights = useHighlightsStore.getState().highlights.filter((h) => h.page === page);
+  const pageHighlights = highlightsForPage(useHighlightsStore.getState().highlights, page);
   if (pageHighlights.length === 0) return null;
 
   const bounds = sheet.getBoundingClientRect();

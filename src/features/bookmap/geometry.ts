@@ -7,7 +7,7 @@ import type { Bookmark, Highlight, MarginNote, NoteColor, ReadingLocation } from
 import { clamp } from '@/lib/util';
 import type { ChapterSpan } from '../navigation/chapterProgressModel';
 import { type AnnotationItem, buildAnnotations } from '../notes/annotations';
-import { highlightAnchorY } from '../notes/highlightRects';
+import { highlightAnchorY, highlightsForPage } from '../notes/highlightRects';
 
 export function fractionOf({ page, offset }: ReadingLocation, pageCount: number): number {
   return (clamp(page, 1, pageCount) - 1 + clamp(offset, 0, 1)) / pageCount;
@@ -115,7 +115,7 @@ export function describePage(
 ): string {
   return [
     count(notes.filter((n) => n.page === page).length, 'note'),
-    count(highlights.filter((h) => h.page === page).length, 'highlight'),
+    count(highlightsForPage(highlights, page).length, 'highlight'),
     bookmarks.some((b) => b.page === page) ? 'bookmarked' : '',
   ]
     .filter(Boolean)

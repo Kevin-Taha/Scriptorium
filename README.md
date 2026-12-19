@@ -27,6 +27,9 @@ Click beside a passage to write a note level with it, or select text and press <
 it. Highlight in one of five colors and attach a note to any highlight. Notes never overlap, take
 bold and italics, and save as you type.
 
+You can highlight a passage across a page break and edit the same highlight from either page.
+A note on the selection quotes both parts and sits beside the first selected line.
+
 Click or tap an illustration, then choose **Save figure** or **Add note**. If the reader doesn't
 recognize the illustration, choose **Capture figure** in the toolbar (under **More** on phones)
 and drag around it. Saved figures and their notes show up in **Review notes**, where you can jump

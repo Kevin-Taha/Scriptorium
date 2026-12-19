@@ -147,14 +147,19 @@ export interface PageRect {
 
 export type HighlightRect = PageRect;
 
-/** Colored emphasis over a passage of text, drawn as one rectangle per line. */
-export interface Highlight {
-  id: string;
-  docId: DocId;
+/** A passage starts on `page`, with rectangles relative to each page's own box. */
+export interface HighlightPassage {
   page: number;
   rects: HighlightRect[];
+  continuations?: { page: number; rects: HighlightRect[] }[];
   /** The highlighted passage, whitespace-normalized. */
   text: string;
+}
+
+/** Colored emphasis over a passage of text, drawn as one rectangle per line. */
+export interface Highlight extends HighlightPassage {
+  id: string;
+  docId: DocId;
   color: NoteColor;
   createdAt: number;
   updatedAt: number;
