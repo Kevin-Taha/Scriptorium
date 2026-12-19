@@ -4,7 +4,9 @@ import type { PDFDocumentProxy } from '@/lib/pdf/pdfjs';
 import type { Highlight, MarginNote } from '@/lib/types';
 import { FigurePreview } from './FigurePreview';
 import { deleteNoteWithUndo } from './noteActions';
-import { NOTE_COLOR_LABELS } from './noteColors';
+import { useColorMeaning } from './colorKeyStore';
+import { colorLabel } from './markIcons';
+import { ColorMeaningLabel } from './ColorMark';
 import { NoteSwatches } from './NoteSwatches';
 import { NoteText } from './NoteText';
 import { NoteTextField } from './NoteTextField';
@@ -16,7 +18,7 @@ import './highlights.css';
 interface ReviewNoteProps {
   pdf: PDFDocumentProxy;
   note: MarginNote;
-  /** The highlight the note was written for: its passage is shown as the quote, in the highlight's colour. */
+  /** The highlight the note was written for: its passage is shown as the quote, in the highlight's color. */
   highlight?: Highlight;
   editing: boolean;
   /** Folded search words to highlight in the note's text and quote. */
@@ -38,8 +40,9 @@ export const ReviewNote = memo(function ReviewNote({
   onDeleteFocus,
 }: ReviewNoteProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const meaning = useColorMeaning(note.color);
   const quote = highlight?.text ?? note.quote;
-  // The row's dot already shows the note's colour; the quote needs its own only for a highlight in another colour.
+  // The row's dot already shows the note's color; the quote needs its own only for a highlight in another color.
   const linkDot = highlight && highlight.color !== note.color;
 
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -69,7 +72,7 @@ export const ReviewNote = memo(function ReviewNote({
     .filter(Boolean)
     .join(' ');
   const subject = note.figure ? 'figure' : 'note';
-  const label = `${NOTE_COLOR_LABELS[note.color]} ${subject} on page ${note.page}${highlight ? ' (on a highlight)' : ''}`;
+  const label = `${colorLabel(note.color, meaning)} ${subject} on page ${note.page}${highlight ? ' (on a highlight)' : ''}`;
 
   return (
     <div
@@ -91,6 +94,7 @@ export const ReviewNote = memo(function ReviewNote({
     >
       <span className="review-note__dot" aria-hidden="true" />
       <div className="review-note__main">
+        <ColorMeaningLabel color={note.color} />
         {note.figure && <FigurePreview pdf={pdf} page={note.page} rect={note.figure} />}
         {quote && (
           <blockquote

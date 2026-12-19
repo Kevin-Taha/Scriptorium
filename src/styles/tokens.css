@@ -64,10 +64,10 @@
   /* ---- Page sheet -------------------------------------------------------- */
   --page-sheet-bg: #fffdf8;
   --page-sheet-border: rgb(52 40 24 / 0.07);
-  --page-canvas-blend: multiply; /* canvas white becomes the sheet colour */
+  --page-canvas-blend: multiply; /* canvas white becomes the sheet color */
   --page-canvas-filter: none;
 
-  /* ---- Margin note colours (surface / outline / text on surface) ---------- */
+  /* ---- Margin note colors (surface / outline / text on surface) ---------- */
   --note-amber-bg: #fbefc8;
   --note-amber-border: #e6cd85;
   --note-amber-text: #5b4207;
@@ -352,7 +352,7 @@
   --page-canvas-filter: invert(0.86) hue-rotate(180deg) sepia(0.12);
 }
 
-/* Note colour helper: put data-note-color="amber|sage|sky|rose|lavender" on a
+/* Note color helper: put data-note-color="amber|sage|sky|rose|lavender" on a
    note (or its dot, leader, swatch) and read --note-bg/-border/-text/-dot. */
 [data-note-color='amber'] {
   --note-bg: var(--note-amber-bg);

@@ -2,7 +2,7 @@ import { useLayoutEffect, type RefObject } from 'react';
 
 /** Where a floating control should attach: a point and the vertical extent of the thing it refers to. */
 export interface FloatingAnchor {
-  /** Horizontal centre, in viewport px. */
+  /** Horizontal center, in viewport px. */
   x: number;
   top: number;
   bottom: number;
@@ -28,7 +28,7 @@ const EDGE = 8;
 
 /**
  * Sits a control 8px above its anchor, or below it when there is no room (or
- * `preferBelow`), centred on the anchor and kept inside `area`.
+ * `preferBelow`), centered on the anchor and kept inside `area`.
  */
 export function placeFloating(
   anchor: FloatingAnchor,

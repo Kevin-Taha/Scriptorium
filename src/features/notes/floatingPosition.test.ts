@@ -5,7 +5,7 @@ const area = { top: 0, left: 0, right: 1440, bottom: 900 };
 const size = { width: 300, height: 32 };
 
 describe('placeFloating', () => {
-  it('sits 8px above the anchor, centred on it', () => {
+  it('sits 8px above the anchor, centered on it', () => {
     expect(placeFloating({ x: 700, top: 400, bottom: 420 }, size, area)).toEqual({ top: 360, left: 550 });
   });
 

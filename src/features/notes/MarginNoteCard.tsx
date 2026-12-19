@@ -14,9 +14,13 @@ import type { MarginNote, NoteColor } from '@/lib/types';
 import { useHighlightUiStore } from './highlightUi';
 import { useHighlight } from './highlightsStore';
 import { NOTE_ATTACH_OFFSET, type NotePlacement } from './layoutNotes';
-import { NOTE_COLOR_LABELS } from './noteColors';
+import { useColorMeaning } from './colorKeyStore';
+import { colorLabel, meaningName } from './markIcons';
+import { ColorMark, ColorMeaningLabel } from './ColorMark';
 import { deleteNoteWithUndo, isEmptyNote } from './noteActions';
 import { useIsNotePulsing } from './noteFocus';
+import { ColorKeyButton } from './ColorKeyEntry';
+import { useColorKeyDialogStore } from './colorKeyDialogStore';
 import { NoteSwatches } from './NoteSwatches';
 import { NoteText } from './NoteText';
 import { NoteTextField } from './NoteTextField';
@@ -52,6 +56,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
   const editing = useNotesStore((s) => s.editingId === note.id);
   const pulsing = useIsNotePulsing(note.id);
   const highlight = useHighlight(note.highlightId);
+  const meaning = useColorMeaning(note.color);
+  const highlightMeaning = useColorMeaning(highlight?.color ?? note.color);
   const [startedEditing] = useState(editing);
   const [ready, setReady] = useState(false);
   const [bodyExpanded, setBodyExpanded] = useState(false);
@@ -108,7 +114,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
     return () => cancelAnimationFrame(frame);
   }, [editing]);
 
-  // Dismiss the colour menu on an outside press (focus may never have entered the card).
+  // Dismiss the color menu on an outside press (focus may never have entered the card).
   useEffect(() => {
     if (!paletteOpen) return;
     const dismiss = (e: PointerEvent) => {
@@ -144,6 +150,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
     if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
     // Switching windows blurs without leaving the card; the editor is still in use.
     if (!document.hasFocus()) return;
+    // The color key opens over the card; an empty note mustn't be discarded meanwhile.
+    if (useColorKeyDialogStore.getState().open) return;
     setBodyExpanded(false);
     setPaletteOpen(false);
     onCollapse(note.id);
@@ -200,7 +208,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
   const tetherDown = attach > anchor;
   const clamped = bodyMetrics !== null && bodyMetrics.natural > bodyMetrics.limit + 1;
   const bodyStyle = bodyExpanded && bodyMetrics ? { maxHeight: bodyMetrics.natural } : undefined;
-  const colorName = NOTE_COLOR_LABELS[note.color];
+  const colorName = colorLabel(note.color, meaning);
+  const meant = meaningName(meaning);
 
   const classes = ['margin-note'];
   if (compact) classes.push('is-compact');
@@ -241,7 +250,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
         role="group"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: note cards are keyboard-focusable so their shortcuts work
         tabIndex={0}
-        aria-label={`${note.figure ? 'Figure' : 'Note'} on page ${note.page}${highlight ? `, on a ${NOTE_COLOR_LABELS[highlight.color].toLowerCase()} highlight` : ''}`}
+        aria-label={`${note.figure ? 'Figure' : 'Note'} on page ${note.page}${meant ? `, ${meant}` : ''}${highlight ? `, on a ${colorLabel(highlight.color, highlightMeaning).toLowerCase()} highlight` : ''}`}
         style={{ top }}
         onBlur={onBlur}
         onKeyDown={onCardKeyDown}
@@ -252,6 +261,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
       >
         {compact && (
           <span className="margin-note__preview">
+            <ColorMark color={note.color} />
             {note.text ? <NoteText text={note.text} /> : (note.quote ?? (note.figure ? 'Figure' : null))}
           </span>
         )}
@@ -263,8 +273,8 @@ export const MarginNoteCard = memo(function MarginNoteCard({
                 ref={paletteTriggerRef}
                 type="button"
                 className="margin-note__action margin-note__action--color tooltip"
-                data-tooltip="Change colour"
-                aria-label={`Change colour (currently ${colorName})`}
+                data-tooltip="Change color"
+                aria-label={`Change color (currently ${colorName})`}
                 aria-haspopup="true"
                 aria-expanded={paletteOpen}
                 onClick={() => setPaletteOpen((open) => !open)}
@@ -286,6 +296,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
             </div>
           )}
 
+          <ColorMeaningLabel color={note.color} />
           {note.figure && (
             <p className="figure-label">
               <Image aria-hidden="true" /> Figure
@@ -311,6 +322,7 @@ export const MarginNoteCard = memo(function MarginNoteCard({
               />
               <div className="margin-note__footer">
                 <NoteSwatches value={note.color} onChange={setColor} />
+                <ColorKeyButton className="margin-note__action margin-note__key" />
                 <button
                   type="button"
                   className="margin-note__action tooltip"

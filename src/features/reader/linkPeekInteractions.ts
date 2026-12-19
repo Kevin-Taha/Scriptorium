@@ -124,7 +124,7 @@ export class PeekInteractions {
     if (link === this.current?.link) {
       this.cancelClose();
     } else if (link !== this.pending) {
-      // On a neighbouring link ("Figures 3.2 and 3.3") the open peek stays up
+      // On a neighboring link ("Figures 3.2 and 3.3") the open peek stays up
       // until the new one replaces it after the dwell.
       if (this.current?.via === 'pointer') this.cancelClose();
       this.startDwell(link);

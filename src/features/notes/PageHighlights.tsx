@@ -1,7 +1,10 @@
 import { memo } from 'react';
 import type { Highlight } from '@/lib/types';
+import { useColorMeanings } from './colorKeyStore';
+import { ColorMark } from './ColorMark';
+import { pageMarks } from './pageMarks';
 import type { PageSize } from '../reader/Viewer';
-import { useIsHighlightEmphasised, useIsHighlightPulsing } from './highlightUi';
+import { useIsHighlightEmphasized, useIsHighlightPulsing } from './highlightUi';
 import { useHighlightsForPage } from './highlightsStore';
 import './highlights.css';
 
@@ -12,8 +15,9 @@ import './highlights.css';
  * `HighlightPopover` hit-tests clicks against the stored rectangles instead.
  * Render this before `SearchHighlights` so search matches paint on top.
  */
-export function PageHighlights({ page }: { page: number; size: PageSize }) {
+export function PageHighlights({ page, size }: { page: number; size: PageSize }) {
   const highlights = useHighlightsForPage(page);
+  const meanings = useColorMeanings();
   if (highlights.length === 0) return null;
 
   return (
@@ -21,14 +25,19 @@ export function PageHighlights({ page }: { page: number; size: PageSize }) {
       {highlights.map((highlight) => (
         <PageHighlight key={highlight.id} highlight={highlight} />
       ))}
+      {pageMarks(highlights, meanings, size.height).map((mark) => (
+        <span key={mark.id} className="page-mark" style={{ top: mark.top }}>
+          <ColorMark color={mark.color} />
+        </span>
+      ))}
     </div>
   );
 }
 
 const PageHighlight = memo(function PageHighlight({ highlight }: { highlight: Highlight }) {
-  const emphasised = useIsHighlightEmphasised(highlight.id);
+  const emphasized = useIsHighlightEmphasized(highlight.id);
   const pulsing = useIsHighlightPulsing(highlight.id);
-  const className = `page-highlight${emphasised ? ' is-emphasised' : ''}${pulsing ? ' is-pulsing' : ''}`;
+  const className = `page-highlight${emphasized ? ' is-emphasized' : ''}${pulsing ? ' is-pulsing' : ''}`;
 
   return highlight.rects.map((rect, index) => (
     <span

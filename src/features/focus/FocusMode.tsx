@@ -114,8 +114,8 @@ function useToolbarReveal() {
 }
 
 /**
- * Keeps one style rule dimming every page but the one at the centre of the viewport, rewritten only
- * when that page changes. Zoom, resizing and the sidebar closing can move the centre page without
+ * Keeps one style rule dimming every page but the one at the center of the viewport, rewritten only
+ * when that page changes. Zoom, resizing and the sidebar closing can move the center page without
  * moving the reading location, so the viewport and the page column are observed too.
  */
 function useSpotlight() {

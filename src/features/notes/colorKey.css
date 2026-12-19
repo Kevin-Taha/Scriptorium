@@ -1,0 +1,172 @@
+/* Color key: the marks shown wherever a note color appears, and the dialog that sets them. */
+
+.color-mark {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--note-dot);
+  stroke-width: 2.25;
+}
+
+.color-meaning {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  font-style: normal;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.color-meaning__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--note-dot);
+  border-radius: var(--radius-full);
+}
+
+/* A mark in the page's margin beside a highlighted passage. Pages keep their own paper color in
+   every theme, so it sits on a small chip of the app's surface. */
+.page-mark {
+  position: absolute;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+.page-mark .color-mark {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---- Dialog ----------------------------------------------------------------- */
+.color-key {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+  max-height: calc(100dvh - 2 * var(--space-4));
+  margin: auto;
+  padding: var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.color-key::backdrop {
+  background: var(--color-scrim);
+}
+.color-key__header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.color-key__header h2 {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-lg);
+}
+.color-key__header p,
+.color-key__hint,
+.color-key__start span {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+.color-key__scope {
+  margin: var(--space-4) 0;
+}
+.color-key__hint {
+  margin-top: var(--space-2);
+}
+.color-key__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.color-key__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.color-key__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--note-text);
+  background: var(--note-bg);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1.5px var(--note-dot);
+}
+.color-key__icon .lucide {
+  width: 18px;
+  height: 18px;
+}
+.color-key__name {
+  flex: 1;
+  min-width: 0;
+}
+.color-key__clear:disabled {
+  visibility: hidden;
+}
+
+.color-key__picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-hover);
+  border-radius: var(--radius-md);
+}
+.color-key__common,
+.color-key__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.color-key__choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 34px;
+  height: 34px;
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-full);
+}
+.color-key__choice--labeled {
+  padding: 0 var(--space-3);
+  background: var(--color-surface-raised);
+}
+.color-key__choice .lucide {
+  width: 16px;
+  height: 16px;
+}
+.color-key__choice:hover {
+  background: var(--color-pressed);
+}
+.color-key__choice[aria-pressed='true'] {
+  color: var(--color-on-ink);
+  background: var(--color-ink);
+}
+.color-key__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}

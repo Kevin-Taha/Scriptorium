@@ -16,6 +16,7 @@ Run the smallest set that covers the change, and leave the full suites to CI.
 
 Conventions:
 
+- Write American English ("color", not "colour") in interface text, docs and code.
 - Unit tests run in Node. Add `// @vitest-environment happy-dom` as the first line only when the
   file renders components or uses `document`, `window`, `localStorage` and similar.
 - Playwright reuses a server already on its port, even one serving another checkout's build. In a

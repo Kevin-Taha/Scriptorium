@@ -27,7 +27,7 @@ interface NotesState {
   notes: MarginNote[];
   /** Note whose editor should be open and focused. */
   editingId: string | null;
-  /** Colour applied to new notes; follows the most recent explicit choice. */
+  /** Color applied to new notes; follows the most recent explicit choice. */
   lastColor: NoteColor;
 
   load(docId: DocId): Promise<void>;

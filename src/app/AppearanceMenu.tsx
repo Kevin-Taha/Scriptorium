@@ -101,7 +101,7 @@ export function AppearanceMenu() {
             </div>
             <label className={`appearance-menu__switch${theme === 'dark' ? '' : ' is-disabled'}`}>
               <span>
-                Invert page colours
+                Invert page colors
                 <small>Night reading, dark theme only</small>
               </span>
               <input

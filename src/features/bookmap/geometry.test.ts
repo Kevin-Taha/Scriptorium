@@ -91,7 +91,7 @@ describe('book map geometry', () => {
     expect(crowded.length).toBeLessThanOrEqual(201);
   });
 
-  it('recognises an unchanged layout, e.g. while a note is being typed', () => {
+  it('recognizes an unchanged layout, e.g. while a note is being typed', () => {
     const before = layoutMarks([note(2, 0.5)], [highlight(3)], [], 10, 100);
     const typed = note(2, 0.5, { text: 'More words' });
     expect(sameMarks(before, layoutMarks([typed], [highlight(3)], [], 10, 100))).toBe(true);
@@ -181,7 +181,7 @@ describe('snapping', () => {
       expect(snapAt(crowded, at)).not.toBeNull();
   });
 
-  it('treats marks on neighbouring pages of a long book as one target that lands on the first', () => {
+  it('treats marks on neighboring pages of a long book as one target that lands on the first', () => {
     const items = mapItems([note(41, 0.3), note(40, 0.6)], [highlight(42, 0.1)], [bookmark(40)]);
     const [target, ...rest] = snapTargets(items, 1000, 830);
     expect(rest).toHaveLength(0);

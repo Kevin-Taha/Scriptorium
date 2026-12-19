@@ -77,7 +77,7 @@ describe('buildAnnotations', () => {
 
   it('breaks ties by creation time', () => {
     const a = note({ id: 'a', y: 0.5, createdAt: 9 });
-    const b = highlight({ id: 'b', top: 0.49, createdAt: 3 }); // centre 0.5
+    const b = highlight({ id: 'b', top: 0.49, createdAt: 3 }); // center 0.5
     expect(buildAnnotations([a], [b]).map((i) => i.id)).toEqual(['b', 'a']);
   });
 });
@@ -100,7 +100,7 @@ describe('groupAnnotationsByPage', () => {
 });
 
 describe('annotationColors', () => {
-  it('lists a note’s colour and a differing highlight colour', () => {
+  it('lists a note’s color and a differing highlight color', () => {
     const [plain] = buildAnnotations([note({ color: 'rose' })], []);
     expect(annotationColors(plain)).toEqual(['rose']);
 

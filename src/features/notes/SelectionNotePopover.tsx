@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookA, Highlighter, MessageSquarePlus } from 'lucide-react';
-import { NOTE_COLORS } from '@/lib/types';
-import { ariaKeyShortcuts, keyLabel, withShortcut } from '../commands/keys';
+import { NOTE_COLORS, type NoteColor } from '@/lib/types';
+import { ariaKeyShortcuts, withShortcut } from '../commands/keys';
 import { termFromSelection } from '../define/dictionary';
 import { lookUpSelection, useDefineStore } from '../define/defineStore';
 import { useFloatingPosition, type FloatingAnchor } from './floatingPosition';
 import { highlightSelection } from './highlightActions';
 import { HighlightPopover } from './HighlightPopover';
 import { useHighlightsStore } from './highlightsStore';
+import { useColorMeanings } from './colorKeyStore';
+import { colorLabel, meaningName } from './markIcons';
+import { ColorMark } from './ColorMark';
+import { ColorKeyButton } from './ColorKeyEntry';
 import { NOTE_COLOR_LABELS } from './noteColors';
 import { useNotesStore } from './notesStore';
 import { addNoteFromSelection, readPageSelection } from './selectionNote';
@@ -17,7 +21,7 @@ import './notes.css';
 
 /**
  * Everything that appears over the page for annotating: the toolbar for a text
- * selection (highlight in a colour, add a margin note, or look a word up), the popover for an
+ * selection (highlight in a color, add a margin note, or look a word up), the popover for an
  * existing highlight, and the `H` shortcut. Mount once in the reader.
  */
 export function SelectionNotePopover() {
@@ -37,6 +41,7 @@ function SelectionToolbar() {
   const editing = useNotesStore((s) => s.editingId !== null);
   const defining = useDefineStore((s) => s.term !== null);
   const lastColor = useHighlightsStore((s) => s.lastColor);
+  const meanings = useColorMeanings();
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -106,6 +111,9 @@ function SelectionToolbar() {
 
   if (!visible) return null;
 
+  const tooltip = (color: NoteColor) =>
+    meaningName(meanings[color]) ?? `Highlight ${NOTE_COLOR_LABELS[color].toLowerCase()}`;
+
   return (
     <div ref={popoverRef} className="selection-popover" role="toolbar" aria-label="Selection actions">
       <div className="selection-popover__highlight" role="group" aria-label="Highlight selection">
@@ -116,12 +124,9 @@ function SelectionToolbar() {
             type="button"
             className={`selection-popover__swatch tooltip${color === lastColor ? ' is-last' : ''}`}
             data-note-color={color}
-            data-tooltip={
-              color === lastColor
-                ? withShortcut(`Highlight ${NOTE_COLOR_LABELS[color].toLowerCase()}`, 'highlight')
-                : `Highlight ${NOTE_COLOR_LABELS[color].toLowerCase()}`
-            }
-            aria-label={`Highlight ${NOTE_COLOR_LABELS[color]}`}
+            data-tooltip={color === lastColor ? withShortcut(tooltip(color), 'highlight') : tooltip(color)}
+            aria-label={`Highlight ${colorLabel(color, meanings[color])}`}
+            data-marked={meanings[color]?.icon ? true : undefined}
             aria-keyshortcuts={color === lastColor ? ariaKeyShortcuts('highlight') : undefined}
             // Pressing a button must not clear the text selection it is about to use.
             onMouseDown={(e) => e.preventDefault()}
@@ -129,12 +134,11 @@ function SelectionToolbar() {
               highlightSelection(color);
               setAnchor(null);
             }}
-          />
+          >
+            <ColorMark color={color} />
+          </button>
         ))}
-        {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: <kbd> is not focusable; the hint is redundant for screen readers */}
-        <kbd className="kbd" aria-hidden="true">
-          {keyLabel('highlight')}
-        </kbd>
+        <ColorKeyButton className="selection-popover__icon-button" />
       </div>
       <span className="selection-popover__divider" aria-hidden="true" />
       <button

@@ -98,7 +98,7 @@ describe('PeekInteractions', () => {
     expect(shown).toBeNull();
   });
 
-  it('switches straight to a neighbouring link the pointer rests on', async () => {
+  it('switches straight to a neighboring link the pointer rests on', async () => {
     await openOn(a);
     cross(a, b); // a single move onto B, then the pointer rests
     await wait(CLOSE_DELAY_MS);
@@ -108,7 +108,7 @@ describe('PeekInteractions', () => {
     expect(history).toEqual(['A', 'B']);
   });
 
-  it('closes when the pointer leaves the neighbour before its dwell', async () => {
+  it('closes when the pointer leaves the neighbor before its dwell', async () => {
     await openOn(a);
     cross(a, b);
     cross(b, text);
@@ -118,7 +118,7 @@ describe('PeekInteractions', () => {
     expect(history).toEqual(['A', null]);
   });
 
-  it('keeps the peek when the pointer returns from the neighbour', async () => {
+  it('keeps the peek when the pointer returns from the neighbor', async () => {
     await openOn(a);
     cross(a, b);
     cross(b, a);

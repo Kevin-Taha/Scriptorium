@@ -64,6 +64,7 @@ Textbooks/                         ← the folder you linked
     devices/
       <device id>/
         <book id>.json             ← one device's view of one book's annotations
+        color-key.json            ← that device's copy of the shared color key
 ```
 
 - **Book ids** are the SHA-256 hash of the PDF's bytes. Moving or renaming a PDF keeps its
@@ -91,12 +92,17 @@ Every device merges all device files for a book:
 - Merging is commutative and idempotent, so devices converge no matter how late or in which
   order the cloud service delivers files. Ties are broken deterministically.
 
+The **color key** (what each note color means) is merged as a whole: the most recently edited
+key wins. The shared key has its own file per device; a book's own key travels in its book file.
+Both are included in backups. Versions of Scriptorium without color keys ignore them.
+
 Device clocks decide "most recent"; a device whose clock is far off can win or lose edits it
 shouldn't. Removing a book from the library on one device does not delete its notes from the
 folder (re-adding the PDF brings them back).
 
 **Reset progress** (a book's menu in the library) does reach other devices: it deletes the book's
-notes, highlights and bookmarks with tombstones, and replaces the reading position with a newer one at
+notes, highlights and bookmarks with tombstones, empties the book's own color key (the shared key
+stays), and replaces the reading position with a newer one at
 the start of the book (deleting it would let an older position from another device win). A position at
 the very start doesn't count as "reading" when another device syncs it, so a reset book doesn't jump
 back into anyone's *Now reading*. An edit made on a device after the reset still wins, as with any

@@ -1,7 +1,8 @@
 import { sectionForPage } from '@/lib/pdf/outline';
-import type { Highlight, MarginNote, OutlineItem } from '@/lib/types';
+import type { ColorMeanings, Highlight, MarginNote, NoteColor, OutlineItem } from '@/lib/types';
 import { pageLabelFor } from '../navigation/pageLabels';
 import { buildAnnotations, groupAnnotationsByPage, type AnnotationItem } from './annotations';
+import { meaningName } from './markIcons';
 import { NOTE_COLOR_LABELS } from './noteColors';
 import { markdownNoteText } from './noteFormat';
 
@@ -13,6 +14,8 @@ export interface MarkdownExportInput {
   /** Printed page labels (index = page - 1); page numbers are used when absent. */
   pageLabels?: readonly string[] | null;
   exportedAt: Date | number;
+  /** What the reader's colors mean; named colors are labeled with their meaning. */
+  meanings?: ColorMeanings;
 }
 
 const MAX_FILE_STEM_LENGTH = 100;
@@ -91,8 +94,16 @@ function formatExportDate(value: Date | number): string {
   return new Date(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
-function renderNote(note: MarginNote): string {
+/** The color's meaning as inline Markdown, if it has one. */
+function meaningOf(color: NoteColor, meanings: ColorMeanings): string | undefined {
+  const name = meaningName(meanings[color]);
+  return name ? escapeMarkdownInline(name) : undefined;
+}
+
+function renderNote(note: MarginNote, meanings: ColorMeanings): string {
   const parts: string[] = [];
+  const meaning = meaningOf(note.color, meanings);
+  if (meaning) parts.push(`**${meaning}**`);
   if (note.figure) parts.push('_Saved figure_');
   if (note.quote?.trim()) parts.push(toBlockquote(note.quote));
   const text = normalizeLineEndings(note.text).trim();
@@ -100,24 +111,33 @@ function renderNote(note: MarginNote): string {
   return parts.join('\n\n');
 }
 
-/** The passage as a blockquote, then its colour (Markdown has no standard highlight syntax). */
-function renderHighlight(highlight: Highlight): string {
-  const label = `_(highlight, ${NOTE_COLOR_LABELS[highlight.color].toLowerCase()})_`;
+/** The passage as a blockquote, then its color (Markdown has no standard highlight syntax). */
+function renderHighlight(highlight: Highlight, meanings: ColorMeanings): string {
+  const color = NOTE_COLOR_LABELS[highlight.color].toLowerCase();
+  const label = `_(highlight, ${meaningOf(highlight.color, meanings) ?? color})_`;
   return [toBlockquote(highlight.text), label].join('\n\n');
 }
 
-function renderItem(item: AnnotationItem): string {
-  if (item.kind === 'highlight') return renderHighlight(item.highlight);
-  if (!item.highlight) return renderNote(item.note);
+function renderItem(item: AnnotationItem, meanings: ColorMeanings): string {
+  if (item.kind === 'highlight') return renderHighlight(item.highlight, meanings);
+  if (!item.highlight) return renderNote(item.note, meanings);
   // The note's own quote is the highlight's text: show the passage once, then the note under it.
   const text = normalizeLineEndings(item.note.text).trim();
-  return [renderHighlight(item.highlight), text ? noteMarkdown(text) : ''].filter(Boolean).join('\n\n');
+  // The note's meaning is worth repeating only when it differs from its highlight's.
+  const meaning = item.note.color === item.highlight.color ? undefined : meaningOf(item.note.color, meanings);
+  return [
+    renderHighlight(item.highlight, meanings),
+    meaning ? `**${meaning}**` : '',
+    text ? noteMarkdown(text) : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 /**
  * Renders notes and highlights as a Markdown document: one section per page
  * (ascending), top to bottom. A note's quote becomes a blockquote followed by
- * its text; a highlight is a blockquote followed by `_(highlight, colour)_`,
+ * its text; a highlight is a blockquote followed by `_(highlight, color)_`,
  * with the note written for it underneath. A saved figure is indicated by a
  * label rather than embedded; notes without text, a quote, or a figure are skipped.
  */
@@ -128,6 +148,7 @@ export function notesToMarkdown({
   outline = [],
   pageLabels = null,
   exportedAt,
+  meanings = {},
 }: MarkdownExportInput): string {
   const keptNotes = exportableNotes(notes);
   const keptHighlights = exportableHighlights(highlights);
@@ -138,7 +159,7 @@ export function notesToMarkdown({
     const section = sectionForPage(outline, page);
     const pageLabel = `Page ${escapeMarkdownInline(pageLabelFor(pageLabels, page))}`;
     const label = section ? `${pageLabel} · ${escapeMarkdownInline(section)}` : pageLabel;
-    return [`## ${label}`, ...items.map(renderItem)].join('\n\n');
+    return [`## ${label}`, ...items.map((item) => renderItem(item, meanings))].join('\n\n');
   });
 
   const counts = describeAnnotationCount(keptNotes.length, keptHighlights.length, groups.length);

@@ -1,3 +1,4 @@
+import { newerColorKey } from '../colorKey';
 import type { BookData } from '../storage/repository';
 import type { Bookmark, Highlight, MarginNote, ReadingState, Tombstone } from '../types';
 
@@ -13,7 +14,7 @@ import type { Bookmark, Highlight, MarginNote, ReadingState, Tombstone } from '.
 
 type Versioned = { id: string };
 
-/** JSON with object keys sorted, so equal data always serialises identically. */
+/** JSON with object keys sorted, so equal data always serializes identically. */
 export function stableStringify(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
@@ -91,6 +92,11 @@ export function mergeBookData(sets: readonly BookData[]): BookData {
     progress = progress ? pickNewer(progress, set.progress, (p) => p.updatedAt) : set.progress;
   }
 
+  const colorKey = sets.reduce<BookData['colorKey']>(
+    (key, set) => newerColorKey(key, set.colorKey),
+    undefined,
+  );
+
   return {
     notes,
     highlights,
@@ -99,6 +105,7 @@ export function mergeBookData(sets: readonly BookData[]): BookData {
       .filter((t) => !revived.has(t.id))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     progress,
+    ...(colorKey && { colorKey }),
   };
 }
 
@@ -117,7 +124,8 @@ export function isEmptyBookData(data: BookData): boolean {
     data.highlights.length === 0 &&
     data.bookmarks.length === 0 &&
     data.tombstones.length === 0 &&
-    !data.progress
+    !data.progress &&
+    !data.colorKey
   );
 }
 

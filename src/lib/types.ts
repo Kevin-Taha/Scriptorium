@@ -79,6 +79,46 @@ export interface Bookmark {
 export const NOTE_COLORS = ['amber', 'sage', 'sky', 'rose', 'lavender'] as const;
 export type NoteColor = (typeof NOTE_COLORS)[number];
 
+/** Icons a reader can give a color. Stored ids, so add to the list but never rename. */
+export const MARK_ICONS = [
+  'term',
+  'important',
+  'question',
+  'idea',
+  'example',
+  'follow-up',
+  'caution',
+  'agree',
+  'disagree',
+  'quote',
+  'formula',
+  'code',
+  'evidence',
+  'person',
+  'date',
+  'connection',
+  'goal',
+  'memorize',
+  'exam',
+  'favorite',
+] as const;
+export type MarkIcon = (typeof MARK_ICONS)[number];
+
+export interface ColorMeaning {
+  icon?: MarkIcon;
+  name?: string;
+}
+
+export type ColorMeanings = Partial<Record<NoteColor, ColorMeaning>>;
+
+/** What the colors mean, either shared by all books or belonging to one. */
+export interface ColorKey {
+  meanings: ColorMeanings;
+  /** A book's key only: the reader switched back to the shared key, keeping these for later. */
+  followsShared?: boolean;
+  updatedAt: number;
+}
+
 export interface MarginNote {
   id: string;
   docId: DocId;
@@ -107,13 +147,13 @@ export interface PageRect {
 
 export type HighlightRect = PageRect;
 
-/** Coloured emphasis over a passage of text, drawn as one rectangle per line. */
+/** Colored emphasis over a passage of text, drawn as one rectangle per line. */
 export interface Highlight {
   id: string;
   docId: DocId;
   page: number;
   rects: HighlightRect[];
-  /** The highlighted passage, whitespace-normalised. */
+  /** The highlighted passage, whitespace-normalized. */
   text: string;
   color: NoteColor;
   createdAt: number;
@@ -137,7 +177,7 @@ export type Theme = 'light' | 'sepia' | 'dark';
 
 export interface AppSettings {
   theme: Theme;
-  /** Invert page colours while the dark theme is active. */
+  /** Invert page colors while the dark theme is active. */
   invertPagesInDark: boolean;
   /** A band that follows the pointer to keep your place on the line. */
   readingRuler: boolean;

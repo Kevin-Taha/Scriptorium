@@ -6,11 +6,17 @@ async function select(page: Page, phrase: string, word?: string): Promise<void> 
   const span = page.locator('.page-sheet[data-page="3"] .textLayer span', { hasText: phrase }).first();
   await expect(span).toBeAttached();
   await span.evaluate((element, target) => {
-    const node = [...element.childNodes].find((child) => child.textContent?.includes(target ?? ''))!;
-    const start = target ? node.textContent!.indexOf(target) : 0;
     const range = document.createRange();
-    range.setStart(node, start);
-    range.setEnd(node, target ? start + target.length : node.textContent!.length);
+    range.selectNodeContents(element);
+    if (target) {
+      // A span can hold several text nodes once its words are aligned to the page.
+      const nodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node = nodes.nextNode()!;
+      while (!node.textContent!.includes(target)) node = nodes.nextNode()!;
+      const start = node.textContent!.indexOf(target);
+      range.setStart(node, start);
+      range.setEnd(node, start + target.length);
+    }
     const selection = window.getSelection()!;
     selection.removeAllRanges();
     selection.addRange(range);

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowLeft, BookX } from 'lucide-react';
 import { navigate } from '@/app/router';
+import { ColorKeyDialog } from '../notes/ColorKeyDialog';
 import { NotesReview } from '../notes/NotesReview';
 import { ReaderView } from './ReaderView';
 import { useReaderStore } from './readerStore';
@@ -64,5 +65,10 @@ export function ReaderScreen({ docId, view }: ReaderScreenProps) {
     );
   }
 
-  return view === 'review' ? <NotesReview /> : <ReaderView />;
+  return (
+    <>
+      {view === 'review' ? <NotesReview /> : <ReaderView />}
+      <ColorKeyDialog />
+    </>
+  );
 }

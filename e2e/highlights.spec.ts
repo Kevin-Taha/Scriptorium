@@ -28,7 +28,7 @@ async function clickHighlight(page: Page, highlight: Locator): Promise<void> {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-test('select text and highlight it; it persists, changes colour and links a note', { tag: '@smoke' }, async ({
+test('select text and highlight it; it persists, changes color and links a note', { tag: '@smoke' }, async ({
   page,
 }) => {
   await goToPage(page, 3);
@@ -91,7 +91,7 @@ test('deleting a highlight keeps its note, and Undo brings the highlight and lin
   await expect(page.locator('.margin-note__quote.is-linked')).toBeVisible();
 });
 
-test('H highlights the selection in the colour used last', async ({ page }) => {
+test('H highlights the selection in the color used last', async ({ page }) => {
   await goToPage(page, 3);
   await selectPhrase(page, 3, PHRASE);
   await page.getByRole('button', { name: 'Highlight Lavender' }).click();
@@ -163,7 +163,7 @@ test('the review lists pages that only have highlights, and the export includes 
   await expect(rows.nth(1)).toContainText('Page 11');
   await expect(rows.nth(1).locator('.review-highlight')).toHaveCount(1);
   await expect(rows.nth(0).locator('.review-note__quote.is-highlight')).toHaveText(PHRASE);
-  // The note took the highlight's colour, so its row dot already says it; the quote needs no second dot.
+  // The note took the highlight's color, so its row dot already says it; the quote needs no second dot.
   await expect(rows.nth(0).locator('.review-note__quote.has-link-dot')).toHaveCount(0);
   await expect(page.locator('.review__count')).toHaveText('1 note and 2 highlights on 2 pages');
 
@@ -193,7 +193,7 @@ test('the review lists pages that only have highlights, and the export includes 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(rows).toHaveCount(2);
 
-  // Once the note is another colour, its quote is marked with a dot in the highlight's colour.
+  // Once the note is another color, its quote is marked with a dot in the highlight's color.
   await rows.nth(0).locator('.review-note').click();
   await rows.nth(0).getByRole('button', { name: 'Sky', exact: true }).click();
   await page.keyboard.press('Escape');

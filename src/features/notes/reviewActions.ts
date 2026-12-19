@@ -12,6 +12,7 @@ import {
   notesToMarkdown,
 } from './exportMarkdown';
 import { highlightAnchorY } from './highlightRects';
+import { currentMeanings } from './colorKeyStore';
 import { useHighlightUiStore } from './highlightUi';
 import { useNoteFocusStore } from './noteFocus';
 
@@ -56,7 +57,15 @@ export function exportNotesAsMarkdown(
     return;
   }
   const pageLabels = useReaderStore.getState().pageLabels;
-  const markdown = notesToMarkdown({ title, notes, highlights, outline, pageLabels, exportedAt: new Date() });
+  const markdown = notesToMarkdown({
+    title,
+    notes,
+    highlights,
+    outline,
+    pageLabels,
+    meanings: currentMeanings(),
+    exportedAt: new Date(),
+  });
   downloadTextFile(exportFileName(title), markdown, 'text/markdown');
   showToast(`Exported ${describeAnnotations(noteCount, highlightCount)}`);
 }

@@ -59,7 +59,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   },
 }));
 
-/** True when page canvases should be colour-inverted (dark theme + preference). */
+/** True when page canvases should be color-inverted (dark theme + preference). */
 export function usePagesInverted(): boolean {
   return useSettingsStore((s) => s.theme === 'dark' && s.invertPagesInDark);
 }

@@ -1,10 +1,15 @@
 import type { RefObject } from 'react';
-import { ArrowLeft, Download, Search, X } from 'lucide-react';
+import { ArrowLeft, Download, Search, Tags, X } from 'lucide-react';
 import { ThemeMenu } from '@/app/ThemeMenu';
 import { NOTE_COLORS, type NoteColor } from '@/lib/types';
 import { ariaKeyShortcuts, keyLabel, withShortcut } from '../commands/keys';
 import { ShortcutsButton } from '../navigation/ShortcutsDialog';
+import { openColorKeyDialog } from './colorKeyDialogStore';
+import { useColorMeanings } from './colorKeyStore';
+import { colorLabel, meaningName } from './markIcons';
+import { ColorMark } from './ColorMark';
 import { NOTE_COLOR_LABELS } from './noteColors';
+import { ReviewMore } from './ReviewMore';
 import type { ReviewDensity } from './reviewDensity';
 import { toggleColor, type ReviewFilters } from './reviewFilter';
 
@@ -34,6 +39,8 @@ export function ReviewToolbar(props: ReviewToolbarProps) {
   const { title, countText, hasNotes, exportCount, colorCounts, filters, density, searchRef } = props;
   const { onFiltersChange, onDensityChange, onBack, onExport } = props;
 
+  const meanings = useColorMeanings();
+
   return (
     <header className="review__toolbar" role="toolbar" aria-label="Notes review">
       <button
@@ -43,7 +50,7 @@ export function ReviewToolbar(props: ReviewToolbarProps) {
         aria-keyshortcuts={ariaKeyShortcuts('close-review')}
         onClick={onBack}
       >
-        <ArrowLeft /> Back to book
+        <ArrowLeft /> <span className="review__back-label">Back to book</span>
       </button>
       <span className="divider divider--vertical" aria-hidden="true" />
       <div className="review__heading">
@@ -60,49 +67,51 @@ export function ReviewToolbar(props: ReviewToolbarProps) {
       <span className="review__spacer" />
 
       {hasNotes && (
-        <>
-          <div className="review-search">
-            <Search className="review-search__icon" aria-hidden="true" />
-            <input
-              ref={searchRef}
-              className="input input--sm review-search__input"
-              type="search"
-              placeholder="Filter notes"
-              aria-label="Filter notes"
-              aria-keyshortcuts={ariaKeyShortcuts('filter-notes')}
-              autoComplete="off"
-              spellCheck={false}
-              value={filters.query}
-              onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape') return;
-                event.preventDefault();
-                event.stopPropagation();
-                if (filters.query) onFiltersChange({ ...filters, query: '' });
-                else event.currentTarget.blur();
+        <div className="review-search">
+          <Search className="review-search__icon" aria-hidden="true" />
+          <input
+            ref={searchRef}
+            className="input input--sm review-search__input"
+            type="search"
+            placeholder="Filter notes"
+            aria-label="Filter notes"
+            aria-keyshortcuts={ariaKeyShortcuts('filter-notes')}
+            autoComplete="off"
+            spellCheck={false}
+            value={filters.query}
+            onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (filters.query) onFiltersChange({ ...filters, query: '' });
+              else event.currentTarget.blur();
+            }}
+          />
+          {filters.query ? (
+            <button
+              type="button"
+              className="review-search__clear"
+              aria-label="Clear text filter"
+              onClick={() => {
+                onFiltersChange({ ...filters, query: '' });
+                searchRef.current?.focus();
               }}
-            />
-            {filters.query ? (
-              <button
-                type="button"
-                className="review-search__clear"
-                aria-label="Clear text filter"
-                onClick={() => {
-                  onFiltersChange({ ...filters, query: '' });
-                  searchRef.current?.focus();
-                }}
-              >
-                <X />
-              </button>
-            ) : (
-              // biome-ignore lint/a11y/noAriaHiddenOnFocusable: <kbd> is not focusable; the hint is redundant for screen readers
-              <kbd className="kbd review-search__hint" aria-hidden="true">
-                {keyLabel('filter-notes')}
-              </kbd>
-            )}
-          </div>
+            >
+              <X />
+            </button>
+          ) : (
+            // biome-ignore lint/a11y/noAriaHiddenOnFocusable: <kbd> is not focusable; the hint is redundant for screen readers
+            <kbd className="kbd review-search__hint" aria-hidden="true">
+              {keyLabel('filter-notes')}
+            </kbd>
+          )}
+        </div>
+      )}
 
-          <div className="review-colors" role="group" aria-label="Filter by colour">
+      <ReviewMore>
+        {hasNotes && (
+          <div className="review-colors" role="group" aria-label="Filter by color">
             {NOTE_COLORS.map((color) => {
               const active = filters.colors.includes(color);
               const count = colorCounts[color];
@@ -112,17 +121,33 @@ export function ReviewToolbar(props: ReviewToolbarProps) {
                   type="button"
                   className={`chip review-chip tooltip tooltip--below${active ? ' is-active' : ''}`}
                   data-note-color={color}
-                  data-tooltip={`${NOTE_COLOR_LABELS[color]} · ${count}`}
-                  aria-label={`${NOTE_COLOR_LABELS[color]} notes and highlights (${count})`}
+                  data-tooltip={`${meaningName(meanings[color]) ?? NOTE_COLOR_LABELS[color]} · ${count}`}
+                  aria-label={`${colorLabel(color, meanings[color])} notes and highlights (${count})`}
                   aria-pressed={active}
                   onClick={() => onFiltersChange({ ...filters, colors: toggleColor(filters.colors, color) })}
                 >
-                  <span className="review-chip__dot" aria-hidden="true" />
+                  <ColorMark
+                    color={color}
+                    fallback={<span className="review-chip__dot" aria-hidden="true" />}
+                  />
                 </button>
               );
             })}
           </div>
+        )}
 
+        {/* Offered before there is anything to filter, so it can be found from the start. */}
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm review__key tooltip tooltip--below"
+          data-tooltip="Color key"
+          aria-label="Edit color key"
+          onClick={openColorKeyDialog}
+        >
+          <Tags /> <span className="review__key-label">Color key</span>
+        </button>
+
+        {hasNotes && (
           <div className="segmented" role="radiogroup" aria-label="Density">
             {DENSITIES.map(({ id, label }) => (
               <button
@@ -137,25 +162,25 @@ export function ReviewToolbar(props: ReviewToolbarProps) {
               </button>
             ))}
           </div>
-        </>
-      )}
+        )}
 
-      <ThemeMenu />
-      {/* Near the toolbar's end, its tooltip aligns right so it stays in the window. */}
-      <ShortcutsButton className="review-tooltip-end" />
+        <ThemeMenu />
+        {/* Near the toolbar's end, its tooltip aligns right so it stays in the window. */}
+        <ShortcutsButton className="review-tooltip-end" />
 
-      {hasNotes && (
-        <button
-          type="button"
-          className="btn review__export review-tooltip-end tooltip tooltip--below"
-          aria-label="Export Markdown"
-          data-tooltip="Exports all notes and highlights, ignoring filters"
-          disabled={exportCount === 0}
-          onClick={onExport}
-        >
-          <Download /> <span className="review__export-label">Export Markdown</span>
-        </button>
-      )}
+        {hasNotes && (
+          <button
+            type="button"
+            className="btn review__export review-tooltip-end tooltip tooltip--below"
+            aria-label="Export Markdown"
+            data-tooltip="Exports all notes and highlights, ignoring filters"
+            disabled={exportCount === 0}
+            onClick={onExport}
+          >
+            <Download /> <span className="review__export-label">Export Markdown</span>
+          </button>
+        )}
+      </ReviewMore>
     </header>
   );
 }

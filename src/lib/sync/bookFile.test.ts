@@ -77,7 +77,7 @@ describe('book files', () => {
       data: {
         notes: [
           { id: 'ok', page: 1, y: 0, text: 'x', color: 'amber', createdAt: 0, updatedAt: 0 },
-          { id: 'bad-colour', page: 1, y: 0, text: 'x', color: 'chartreuse', createdAt: 0, updatedAt: 0 },
+          { id: 'bad-color', page: 1, y: 0, text: 'x', color: 'chartreuse', createdAt: 0, updatedAt: 0 },
           { id: 'no-time', page: 1, y: 0, text: 'x', color: 'amber' },
           'nonsense',
         ],

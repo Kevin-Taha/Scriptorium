@@ -7,6 +7,9 @@ import { useBookmarksStore } from '@/features/navigation/bookmarksStore';
 import { useHistoryStore } from '@/features/navigation/historyStore';
 import { formatPageRef, resolvePageInput } from '@/features/navigation/pageLabels';
 import { openShortcutsDialog } from '@/features/navigation/ShortcutsDialog';
+import { openColorKeyDialog } from '@/features/notes/colorKeyDialogStore';
+import { currentMeanings } from '@/features/notes/colorKeyStore';
+import { meaningName } from '@/features/notes/markIcons';
 import { useHighlightsStore } from '@/features/notes/highlightsStore';
 import { plainNoteText } from '@/features/notes/noteFormat';
 import { useNotesStore } from '@/features/notes/notesStore';
@@ -18,7 +21,7 @@ import { buildSnippet } from '@/features/search/matcher';
 import { chooseMatch, flatIndexOf, sliceHits, type SearchState } from '@/features/search/searchStore';
 import { openLibraryStorageDialog } from '@/features/settings/storageDialogStore';
 import { chapterEntries, flattenOutline, sectionForPage } from '@/lib/pdf/outline';
-import type { OutlineItem, ReadingLocation } from '@/lib/types';
+import type { NoteColor, OutlineItem, ReadingLocation } from '@/lib/types';
 import { matchPrepared, normalizeQuery, prepareFuzzyText, type FuzzyText } from './fuzzy';
 
 export type Group = 'Contents' | 'Bookmarks' | 'Notes & highlights' | 'Actions';
@@ -38,7 +41,7 @@ export interface Destination {
 
 export interface Row {
   item: Destination;
-  /** Offsets of the characters to emphasise. */
+  /** Offsets of the characters to emphasize. */
   titleMarks?: number[];
   detailMarks?: number[];
   /** The search match F3 steps on from. */
@@ -196,13 +199,19 @@ export function buildCandidates(): Candidate[] {
       run: () => useHistoryStore.getState().jumpTo({ page: bookmark.page, offset: 0 }),
     });
   }
+  const meanings = currentMeanings();
+  // A color's meaning is searchable: "key term" finds everything marked that way.
+  const meant = (color: NoteColor) => {
+    const name = meaningName(meanings[color]);
+    return name ? ` · ${name}` : '';
+  };
   for (const note of notes) {
     const text = plainNoteText(note.text).trim();
     add({
       id: `note-${note.id}`,
       group: 'Notes & highlights',
       title: text || note.quote || (note.figure ? 'Saved figure' : 'Empty note'),
-      detail: `${formatPageRef(reader.pageLabels, note.page)}${text && note.quote ? ` · ${note.quote}` : ''}`,
+      detail: `${formatPageRef(reader.pageLabels, note.page)}${meant(note.color)}${text && note.quote ? ` · ${note.quote}` : ''}`,
       icon: 'note',
       run: () => jumpToNote(note),
     });
@@ -212,7 +221,7 @@ export function buildCandidates(): Candidate[] {
       id: `highlight-${highlight.id}`,
       group: 'Notes & highlights',
       title: highlight.text || 'Highlight',
-      detail: formatPageRef(reader.pageLabels, highlight.page),
+      detail: `${formatPageRef(reader.pageLabels, highlight.page)}${meant(highlight.color)}`,
       icon: 'highlight',
       run: () => jumpToHighlightInBook(highlight),
     });
@@ -288,10 +297,11 @@ export function buildCandidates(): Candidate[] {
   action('sepia', 'Theme: Sepia', () => useSettingsStore.getState().setTheme('sepia'));
   action('dark', 'Theme: Dark', () => useSettingsStore.getState().setTheme('dark'));
   if (settings.theme === 'dark')
-    action('invert', settings.invertPagesInDark ? 'Restore page colours' : 'Invert page colours', () =>
+    action('invert', settings.invertPagesInDark ? 'Restore page colors' : 'Invert page colors', () =>
       useSettingsStore.getState().toggle('invertPagesInDark'),
     );
   action('shortcuts', 'Keyboard shortcuts', openShortcutsDialog, 'help');
+  action('color-key', 'Edit color key', openColorKeyDialog);
   action('storage', 'Library & storage', () => openLibraryStorageDialog());
   action('library', 'Back to library', () => navigate({ name: 'library' }));
   if (useHistoryStore.getState().back.length)

@@ -163,7 +163,7 @@ describe('rangeRects', () => {
     expect(rects[0].x).toBeGreaterThan(rects[1].x);
   });
 
-  it('merges neighbouring items on one line', () => {
+  it('merges neighboring items on one line', () => {
     const text = page([item('foo', 100, 700), item('bar', 118, 700)]);
     expect(text.text).toBe('foo bar');
     expect(rangeRects(text, 0, 7)).toHaveLength(1);

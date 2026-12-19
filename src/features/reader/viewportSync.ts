@@ -21,7 +21,7 @@ import {
 const RENDER_OVERSCAN = 1; // canvases, text layers and links
 const KEEP_OVERSCAN = 1.5; // rendered content survives within this band
 export const ROW_OVERSCAN = 3; // rows (sheet placeholders, margins, overlays)
-const ROW_MIN_OVERSCAN = 2; // re-centre the rows once they no longer cover this…
+const ROW_MIN_OVERSCAN = 2; // re-center the rows once they no longer cover this…
 const ROW_MAX_OVERSCAN = 5; // …or once they reach beyond this (e.g. after zooming in)
 
 interface ViewportSyncOptions {
@@ -47,7 +47,7 @@ export class ViewportSync {
   private anchor: ReadingLocation | null = null;
   /** scrollTop we set ourselves; scroll events landing there keep the anchor as is. */
   private expectedTop: number | null = null;
-  /** While content overflows horizontally: the point of the current sheet (fraction of its width) at the viewport's centre. */
+  /** While content overflows horizontally: the point of the current sheet (fraction of its width) at the viewport's center. */
   private focusX: number | null = null;
   private frameRequest = 0;
 
@@ -92,7 +92,7 @@ export class ViewportSync {
       }
       this.scrollToAnchor(element, layout, this.anchor);
       if (element.scrollWidth > element.clientWidth) {
-        // Keep the same point of the page centred; content that just started overflowing centres the sheet.
+        // Keep the same point of the page centered; content that just started overflowing centers the sheet.
         const sheet = this.sheetSpan(layout, element.clientWidth);
         element.scrollLeft = sheet.left + (this.focusX ?? 0.5) * sheet.width - element.clientWidth / 2;
       }

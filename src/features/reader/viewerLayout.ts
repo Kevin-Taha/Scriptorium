@@ -218,7 +218,7 @@ export function containerWidth(layout: ViewerLayout, viewportWidth: number): num
   return Math.max(viewportWidth, layout.contentWidth);
 }
 
-/** Left edge of a row (sheet + margin) centred in a container, in whole pixels. */
+/** Left edge of a row (sheet + margin) centered in a container, in whole pixels. */
 export function rowLeft(layout: ViewerLayout, page: number, containerWidth: number): number {
   const rowWidth = layout.widths[pageIndex(layout, page)] + layout.metrics.marginWidth;
   return Math.max(layout.metrics.minSidePadding, Math.floor((containerWidth - rowWidth) / 2));

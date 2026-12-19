@@ -79,7 +79,7 @@ export class DriveDirectoryHandle implements FsDirectoryHandle {
     return other instanceof DriveDirectoryHandle && other.id === this.id;
   }
 
-  /** Granted while Google's access token is fresh; afterwards the reader reconnects with a click. */
+  /** Granted while Google's access token is fresh; afterward the reader reconnects with a click. */
   async queryPermission(): Promise<PermissionState> {
     return this.session.auth.accessToken() ? 'granted' : 'prompt';
   }

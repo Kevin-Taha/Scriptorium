@@ -5,7 +5,7 @@ const half = RAIL_MARKER_SIZE / 2;
 const step = RAIL_MARKER_SIZE + RAIL_MARKER_GAP;
 
 describe('layoutRailMarkers', () => {
-  it('centres each marker on its anchor when there is room', () => {
+  it('centers each marker on its anchor when there is room', () => {
     const placed = layoutRailMarkers(
       [
         { id: 'a', anchor: 100 },

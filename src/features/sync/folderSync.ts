@@ -1,6 +1,6 @@
 import { showToast } from '@/components/Toast';
-import { onLibraryChange } from '@/lib/storage/repository';
-import { onBookDataMerged } from '@/lib/sync/apply';
+import { onLibraryChange, onSharedColorKeyChange } from '@/lib/storage/repository';
+import { onBookDataMerged, onSharedColorKeyMerged } from '@/lib/sync/apply';
 import { onDeviceRenamed } from '@/lib/sync/device';
 import { FolderSyncEngine } from './engine';
 import { provideFolderAccess } from './folderAccess';
@@ -37,6 +37,8 @@ export function startFolderSync(): Promise<void> {
   // Merges from a restored backup (or this engine's own pulls) must reach the folder too;
   // writes are skipped when nothing changed, so this can't loop.
   onBookDataMerged((docId) => sync.noteLocalChange(docId));
+  onSharedColorKeyChange(() => sync.noteColorKeyChange());
+  onSharedColorKeyMerged(() => sync.noteColorKeyChange());
   onDeviceRenamed(() => sync.deviceRenamed());
   startProgressNotices();
 

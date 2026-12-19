@@ -19,7 +19,7 @@ export function adjacentItem(
 }
 
 /** The item after (or, failing that, before) a deleted item. */
-export function neighbourItem(items: readonly AnnotationItem[], id: string): AnnotationItem | undefined {
+export function neighborItem(items: readonly AnnotationItem[], id: string): AnnotationItem | undefined {
   const index = items.findIndex((item) => item.id === id);
   if (index < 0) return undefined;
   return items[index + 1] ?? items[index - 1];

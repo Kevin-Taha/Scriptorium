@@ -59,12 +59,12 @@ describe('matchesFilters', () => {
     expect(matchesFilters(n, searchTerms('law third'), [])).toBe(false);
   });
 
-  it('matches any selected colour', () => {
+  it('matches any selected color', () => {
     expect(matchesFilters(n, [], ['rose', 'sky'])).toBe(true);
     expect(matchesFilters(n, [], ['rose'])).toBe(false);
   });
 
-  it('combines text and colour filters', () => {
+  it('combines text and color filters', () => {
     expect(matchesFilters(n, searchTerms('law'), ['rose'])).toBe(false);
     expect(matchesFilters(n, searchTerms('law'), ['sky'])).toBe(true);
   });
@@ -90,7 +90,7 @@ describe('filterNotes', () => {
     expect(filterNotes(notes, { query: '  ', colors: [] })).toBe(notes);
   });
 
-  it('filters by text, quote and colour', () => {
+  it('filters by text, quote and color', () => {
     expect(filterNotes(notes, { query: 'conserved', colors: [] }).map((n) => n.id)).toEqual(['a', 'b', 'c']);
     expect(filterNotes(notes, { query: 'conserved', colors: ['sage'] }).map((n) => n.id)).toEqual(['b', 'c']);
     expect(filterNotes(notes, { query: 'friction', colors: [] }).map((n) => n.id)).toEqual(['c']);
@@ -102,7 +102,7 @@ describe('filterNotes', () => {
 });
 
 describe('hasActiveFilters', () => {
-  it('is true for a non-blank query or any colour', () => {
+  it('is true for a non-blank query or any color', () => {
     expect(hasActiveFilters(NO_FILTERS)).toBe(false);
     expect(hasActiveFilters({ query: ' x ', colors: [] })).toBe(true);
     expect(hasActiveFilters({ query: '', colors: ['rose'] })).toBe(true);
@@ -110,7 +110,7 @@ describe('hasActiveFilters', () => {
 });
 
 describe('toggleColor', () => {
-  it('adds and removes colours in palette order', () => {
+  it('adds and removes colors in palette order', () => {
     expect(toggleColor([], 'rose')).toEqual(['rose']);
     expect(toggleColor(['rose'], 'amber')).toEqual(['amber', 'rose']);
     expect(toggleColor(['amber', 'rose'], 'amber')).toEqual(['rose']);
@@ -118,7 +118,7 @@ describe('toggleColor', () => {
 });
 
 describe('countByColor', () => {
-  it('counts notes per colour', () => {
+  it('counts notes per color', () => {
     const counts = countByColor([note({ color: 'sky' }), note({ color: 'sky' }), note({ color: 'rose' })]);
     expect(counts).toEqual({ amber: 0, sage: 0, sky: 2, rose: 1, lavender: 0 });
   });
@@ -239,7 +239,7 @@ describe('filtering notes and highlights together', () => {
     expect(ids('entropy')).toEqual(['plain']);
   });
 
-  it('filters by the colour of a highlight or of a note, including a linked pair’s two colours', () => {
+  it('filters by the color of a highlight or of a note, including a linked pair’s two colors', () => {
     const ids = (colors: MarginNote['color'][]) =>
       filterAnnotations(items, { query: '', colors }).map((i) => i.id);
     expect(ids(['sage'])).toEqual(['standalone']);
@@ -254,12 +254,12 @@ describe('filtering notes and highlights together', () => {
     ]);
   });
 
-  it('matchesItemFilters combines text and colour', () => {
+  it('matchesItemFilters combines text and color', () => {
     const [first] = items;
     expect(matchesItemFilters(first, searchTerms('thermo'), ['sage'])).toBe(first.id === 'standalone');
   });
 
-  it('counts an item under every colour it carries', () => {
+  it('counts an item under every color it carries', () => {
     expect(countAnnotationsByColor(items)).toEqual({ amber: 1, sage: 1, sky: 1, rose: 1, lavender: 0 });
   });
 });

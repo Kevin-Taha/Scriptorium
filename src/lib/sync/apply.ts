@@ -1,5 +1,5 @@
-import { type BookData, updateBookData } from '../storage/repository';
-import type { DocId } from '../types';
+import { type BookData, mergeSharedColorKey, updateBookData } from '../storage/repository';
+import type { ColorKey, DocId } from '../types';
 import { mergeBookData, sameBookData } from './merge';
 
 type MergedListener = (docId: DocId, data: BookData) => void;
@@ -13,6 +13,22 @@ const listeners = new Set<MergedListener>();
 export function onBookDataMerged(listener: MergedListener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+type SharedKeyListener = (key: ColorKey) => void;
+const sharedKeyListeners = new Set<SharedKeyListener>();
+
+/** Like `onBookDataMerged`, for the color key shared by all books. */
+export function onSharedColorKeyMerged(listener: SharedKeyListener): () => void {
+  sharedKeyListeners.add(listener);
+  return () => sharedKeyListeners.delete(listener);
+}
+
+/** Takes `incoming` as the shared color key if it is newer. Returns true if it was. */
+export async function mergeSharedKeyIntoLibrary(incoming: ColorKey): Promise<boolean> {
+  const winner = await mergeSharedColorKey(incoming);
+  if (winner) for (const listener of sharedKeyListeners) listener(winner);
+  return winner !== null;
 }
 
 /**

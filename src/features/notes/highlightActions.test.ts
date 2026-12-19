@@ -53,7 +53,7 @@ function addHighlight(overrides: Partial<Highlight> = {}): Highlight {
 }
 
 describe('addNoteForHighlight', () => {
-  it('creates an editing note anchored at the highlight, quoting it, in its colour and linked to it', () => {
+  it('creates an editing note anchored at the highlight, quoting it, in its color and linked to it', () => {
     const highlight = addHighlight();
     addNoteForHighlight(highlight);
 
@@ -203,7 +203,7 @@ describe('highlightSelection', () => {
     selection.addRange(range);
   }
 
-  it('highlights the selection in the given colour and clears the selection', () => {
+  it('highlights the selection in the given color and clears the selection', () => {
     selectText([rect(300, 70, 120, 20)]);
 
     expect(highlightSelection('rose')).toBe(true);
@@ -215,7 +215,7 @@ describe('highlightSelection', () => {
     expect(useHighlightsStore.getState().lastColor).toBe('rose');
   });
 
-  it('uses the last colour when none is given', () => {
+  it('uses the last color when none is given', () => {
     useHighlightsStore.setState({ lastColor: 'lavender' });
     selectText([rect(300, 70, 120, 20)]);
     highlightSelection();

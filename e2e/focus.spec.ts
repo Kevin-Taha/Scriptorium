@@ -14,7 +14,7 @@ async function readOnPage(page: Page, number: number): Promise<void> {
   await page.locator('.reader__viewport').focus();
 }
 
-/** The page row that sits at the vertical centre of the document area. */
+/** The page row that sits at the vertical center of the document area. */
 function centreRowNumber(page: Page): Promise<number> {
   return page.evaluate(() => {
     const view = document.querySelector('.reader__viewport')!.getBoundingClientRect();
@@ -143,22 +143,22 @@ test('focus mode dims the other pages and fades margin notes until their page is
 
   const opacityOfRow = (number: number) =>
     page.locator(`.reader__page[data-page="${number}"]`).evaluate((row) => getComputedStyle(row).opacity);
-  const centre = await centreRowNumber(page);
-  await expect.poll(() => opacityOfRow(centre)).toBe('1');
-  await expect.poll(() => opacityOfRow(centre + 1)).toBe('0.45');
+  const center = await centreRowNumber(page);
+  await expect.poll(() => opacityOfRow(center)).toBe('1');
+  await expect.poll(() => opacityOfRow(center + 1)).toBe('0.45');
 
   // Scrolling on moves the spotlight with the page in the middle.
   await page
     .locator('.reader__viewport')
     .evaluate((element) => element.scrollBy(0, element.clientHeight * 1.5));
-  await expect.poll(() => centreRowNumber(page)).toBeGreaterThan(centre);
+  await expect.poll(() => centreRowNumber(page)).toBeGreaterThan(center);
   const next = await centreRowNumber(page);
   await expect.poll(() => opacityOfRow(next)).toBe('1');
-  await expect.poll(() => opacityOfRow(centre)).not.toBe('1');
+  await expect.poll(() => opacityOfRow(center)).not.toBe('1');
 
   await page.keyboard.press('Escape');
   await expect(page.locator(`.reader__page[data-page="${next}"]`)).toHaveCSS('opacity', '1');
-  await expect(page.locator(`.reader__page[data-page="${centre}"]`)).toHaveCSS('opacity', '1');
+  await expect(page.locator(`.reader__page[data-page="${center}"]`)).toHaveCSS('opacity', '1');
   await expect(note).toHaveCSS('opacity', '1');
 });
 

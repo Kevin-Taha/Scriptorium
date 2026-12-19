@@ -16,7 +16,7 @@ const NOW = Date.UTC(2026, 5, 1, 12);
 const book = (title: string, fileName = '') => ({ id: 'a'.repeat(64), title, fileName, pageCount: 1 });
 
 describe('settings text', () => {
-  it('pluralises counts', () => {
+  it('pluralizes counts', () => {
     expect(plural(1, 'book')).toBe('1 book');
     expect(plural(12, 'book')).toBe('12 books');
     expect(plural(0, 'note')).toBe('0 notes');
@@ -68,7 +68,7 @@ describe('backup summaries', () => {
     expect(describeBackupCounts({ books: 2, notes: 0, highlights: 0, bookmarks: 0 })).toBe('2 books');
   });
 
-  it('summarises a restore', () => {
+  it('summarizes a restore', () => {
     const missing = [book('Mechanics')];
     expect(describeRestore({ books: 12, updated: 12, missing })).toEqual({
       message: 'Restored notes for 12 books.',

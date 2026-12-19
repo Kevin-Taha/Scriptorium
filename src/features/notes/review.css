@@ -151,7 +151,7 @@
   height: 14px;
 }
 
-/* Colour filter chips */
+/* Color filter chips */
 .review-colors {
   display: flex;
   gap: var(--space-1);
@@ -199,8 +199,20 @@
 .review-colors {
   margin-left: calc(var(--space-1) * -1);
 }
-.review-colors + .segmented {
+.review__key + .segmented {
   margin-left: var(--space-2);
+}
+
+/* The secondary controls sit straight in the toolbar until the window is narrow. */
+.review-more,
+.review-more__panel {
+  display: contents;
+}
+.review-more__panel > * {
+  flex: none;
+}
+.review-more__button {
+  display: none;
 }
 
 .review__toolbar .theme-menu {
@@ -256,6 +268,103 @@
     display: none;
   }
   .review-colors {
+    display: none;
+  }
+}
+
+/* The color key button is named where there's room, and in the narrow menu. */
+@media (min-width: 761px) and (max-width: 1360px) {
+  .review__toolbar:has(.review-search) .review__key-label {
+    display: none;
+  }
+}
+
+/* Narrow windows and phones: Back, the filter box and More. ReviewMore.tsx uses the same width. */
+@media (max-width: 760px) {
+  .review__back {
+    width: var(--btn-height);
+    padding: 0;
+  }
+  .review__back-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .review__toolbar > .divider {
+    display: none;
+  }
+  .review__toolbar > .review__spacer {
+    display: none;
+  }
+  .review__toolbar > .review-search {
+    flex: 1;
+    min-width: 0;
+  }
+  .review-more {
+    display: block;
+    margin-left: auto;
+  }
+  .review-more__button {
+    display: inline-flex;
+  }
+  .review-more__panel {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    right: var(--space-3);
+    z-index: var(--z-toolbar);
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(264px, calc(100vw - 2 * var(--space-3)));
+    padding: var(--space-3);
+    background: var(--color-surface-raised);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+  }
+  .review-more__panel.is-open {
+    display: flex;
+  }
+  .review-more__panel > .review-colors {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+  }
+  .review-more__panel > .segmented {
+    display: flex;
+    width: 100%;
+    margin: 0;
+  }
+  .review-more__panel > .segmented > .segmented__item {
+    flex: 1;
+  }
+  .review__toolbar .review-more__panel > .theme-menu {
+    width: 100%;
+    margin: 0;
+  }
+  .review__toolbar .review-more__panel > .theme-menu::before {
+    display: none;
+  }
+  /* Density and theme first; the buttons share the last row. */
+  .review-more__panel > .review__key,
+  .review-more__panel > .review-tooltip-end {
+    order: 1;
+  }
+  .review-more__panel > .review__export {
+    order: 2;
+    width: auto;
+    margin-left: auto;
+    padding: 0 var(--space-3);
+  }
+  .review-more__panel > .review__export .review__export-label {
+    display: inline;
+  }
+  /* Tooltips would spill out of the menu; every control here is labeled for touch already. */
+  .review-more__panel .tooltip::after {
     display: none;
   }
 }
@@ -512,6 +621,13 @@
 }
 
 /* ---- Highlight (without a note) ---------------------------------------------- */
+.review-highlight__main {
+  min-width: 0;
+}
+.review-chip .color-mark {
+  width: 15px;
+  height: 15px;
+}
 .review-highlight {
   padding-right: 76px;
   cursor: default;

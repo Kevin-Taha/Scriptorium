@@ -1,3 +1,4 @@
+import { parseColorKey } from '../colorKey';
 import type { BookData } from '../storage/repository';
 import {
   type AnnotationKind,
@@ -169,12 +170,14 @@ function parseProgress(v: unknown, docId: DocId): ReadingState | undefined {
 /** Validates annotation data for `docId`; record `docId`s are forced to the book's id. */
 export function parseBookData(value: unknown, docId: DocId): BookData {
   const v = isObject(value) ? value : {};
+  const colorKey = parseColorKey(v.colorKey);
   return {
     notes: parseList(v.notes, (n) => parseNote(n, docId)),
     highlights: parseList(v.highlights, (h) => parseHighlight(h, docId)),
     bookmarks: parseList(v.bookmarks, (b) => parseBookmark(b, docId)),
     tombstones: parseList(v.tombstones, (t) => parseTombstone(t, docId)),
     progress: parseProgress(v.progress, docId),
+    ...(colorKey && { colorKey }),
   };
 }
 

@@ -78,7 +78,7 @@ export function groupAnnotationsByPage(
   return groups;
 }
 
-/** The colours an item carries: a note's, plus its highlight's when that differs. */
+/** The colors an item carries: a note's, plus its highlight's when that differs. */
 export function annotationColors(item: AnnotationItem): NoteColor[] {
   if (item.kind === 'highlight') return [item.highlight.color];
   const colors = [item.note.color];

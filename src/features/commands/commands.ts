@@ -124,7 +124,7 @@ export const COMMANDS = {
   },
   highlight: {
     label: 'Highlight selected text',
-    detail: 'In the colour used last',
+    detail: 'In the color used last',
     group: 'Annotate',
     scope: 'reader',
     keys: [{ key: 'h' }],

@@ -12,7 +12,7 @@ import { normalizeQuote, readPageSelection } from './selectionNote';
 const JUMP_LEAD = 0.15;
 
 /**
- * Highlights the current page selection (in `color`, or the colour used last)
+ * Highlights the current page selection (in `color`, or the color used last)
  * and clears the selection. Returns false, creating nothing, when there is no
  * usable selection.
  */
@@ -28,7 +28,7 @@ export function highlightSelection(color?: NoteColor): boolean {
 
 /**
  * Opens the margin note written for a highlight, creating it (anchored at the
- * highlight, quoting its text, in its colour) if there is none yet.
+ * highlight, quoting its text, in its color) if there is none yet.
  */
 export function addNoteForHighlight(highlight: Highlight): void {
   const { notes, addNote, setEditing } = useNotesStore.getState();

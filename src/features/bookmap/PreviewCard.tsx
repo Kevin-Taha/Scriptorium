@@ -80,7 +80,7 @@ export function PreviewCard({ pdf, docId, page, pageCount, snapped, y, compact }
   );
   const thumbnail = usePageThumbnail(pdf, docId, page, !compact);
 
-  // Centred on `y` but kept inside the map; the caret stays on `y`.
+  // Centered on `y` but kept inside the map; the caret stays on `y`.
   useLayoutEffect(() => {
     const card = ref.current!;
     const height = card.offsetHeight;
