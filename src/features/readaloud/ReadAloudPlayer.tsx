@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { LocateFixed, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { Loader2, LocateFixed, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
+import { NaturalVoiceDialog, openNaturalVoiceDialog } from './natural/NaturalVoiceDialog';
 import {
+  chooseNaturalVoice,
   followReadAloud,
   RATES,
   setReadAloudRate,
@@ -13,6 +15,9 @@ import {
 import { voiceLabel } from './voices';
 import './readAloud.css';
 
+const NATURAL = 'natural';
+const MANAGE = 'manage-natural';
+
 /** The controls for reading aloud; they appear while a reading is under way and nowhere else. */
 export function ReadAloudPlayer() {
   const status = useReadAloudStore((s) => s.status);
@@ -20,12 +25,18 @@ export function ReadAloudPlayer() {
   const following = useReadAloudStore((s) => s.following);
   const voices = useReadAloudStore((s) => s.voices);
   const voiceId = useReadAloudStore((s) => s.voiceId);
+  const voiceKind = useReadAloudStore((s) => s.voiceKind);
+  const naturalSupported = useReadAloudStore((s) => s.naturalSupported);
+  const naturalInstalled = useReadAloudStore((s) => s.naturalInstalled);
+  const loading = useReadAloudStore((s) => s.loading);
+  const notice = useReadAloudStore((s) => s.notice);
   // Leaving the book ends the reading.
   useEffect(() => stopReadAloud, []);
-  if (status === 'idle') return null;
+  if (status === 'idle') return <NaturalVoiceDialog />;
   const playing = status === 'playing';
 
   return (
+    <>
     <div className="read-aloud-player" role="group" aria-label="Read aloud">
       <button
         type="button"
@@ -43,7 +54,13 @@ export function ReadAloudPlayer() {
         aria-label={playing ? 'Pause' : 'Play'}
         onClick={toggleReadAloud}
       >
-        {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+        {loading ? (
+          <Loader2 className="read-aloud-player__spinner" aria-hidden="true" />
+        ) : playing ? (
+          <Pause aria-hidden="true" />
+        ) : (
+          <Play aria-hidden="true" />
+        )}
       </button>
       <button
         type="button"
@@ -54,19 +71,30 @@ export function ReadAloudPlayer() {
       >
         <SkipForward aria-hidden="true" />
       </button>
-      {voices.length > 0 && (
+      {(voices.length > 0 || naturalSupported) && (
         <select
           className="read-aloud-player__voice"
           aria-label="Voice"
-          value={voiceId ?? ''}
-          onChange={(event) => setReadAloudVoice(event.target.value || null)}
+          value={voiceKind === 'natural' ? NATURAL : (voiceId ?? '')}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === NATURAL) {
+              if (naturalInstalled) void chooseNaturalVoice();
+              else openNaturalVoiceDialog();
+            } else if (value === MANAGE) openNaturalVoiceDialog();
+            else setReadAloudVoice(value || null);
+          }}
         >
-          {voiceId === null && <option value="">Default voice</option>}
+          {voiceId === null && voiceKind === 'browser' && <option value="">Default voice</option>}
           {voices.map((voice) => (
             <option key={voice.id} value={voice.id} title={voice.name}>
               {voiceLabel(voice)}
             </option>
           ))}
+          {naturalSupported && (
+            <option value={NATURAL}>{naturalInstalled ? 'Natural voice' : 'Natural voice (download)…'}</option>
+          )}
+          {naturalSupported && naturalInstalled && <option value={MANAGE}>Remove natural voice…</option>}
         </select>
       )}
       <select
@@ -102,5 +130,12 @@ export function ReadAloudPlayer() {
         <X aria-hidden="true" />
       </button>
     </div>
+    {notice && (
+      <p className="read-aloud-notice" role="status">
+        {notice}
+      </p>
+    )}
+    <NaturalVoiceDialog />
+    </>
   );
 }

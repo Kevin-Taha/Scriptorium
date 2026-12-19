@@ -5,6 +5,7 @@ import type { PageText } from '../search/pageText';
 import { extractPage, getTextIndex } from '../search/textIndex';
 import { readPageSelection } from '../notes/selectionNote';
 import { createTimedEngine, type SpeechEngine } from './engine';
+import { isInstalled, naturalVoiceSupported, removeInstalled } from './natural/assets';
 import { loadPrefs, savePrefs } from './prefs';
 import { type Sentence, sentenceAt, splitSentences } from './sentences';
 import { pickDefaultVoice, type VoiceInfo, voicesFor } from './voices';
@@ -30,6 +31,16 @@ export interface ReadAloudState {
   voices: VoiceInfo[];
   /** The voice in use; null is the engine's own default. */
   voiceId: string | null;
+  /** Which kind of voice is reading: the browser's own, or the downloaded natural one. */
+  voiceKind: 'browser' | 'natural';
+  /** This browser could run the natural voice (it has WebGPU). */
+  naturalSupported: boolean;
+  /** The natural voice has been downloaded to this device. */
+  naturalInstalled: boolean;
+  /** The voice is being made ready for the first sentence. */
+  loading: boolean;
+  /** Something the reader should know, such as why the natural voice was set aside. */
+  notice: string | null;
 }
 
 const IDLE: ReadAloudState = {
@@ -39,6 +50,11 @@ const IDLE: ReadAloudState = {
   reading: null,
   voices: [],
   voiceId: null,
+  voiceKind: 'browser',
+  naturalSupported: false,
+  naturalInstalled: false,
+  loading: false,
+  notice: null,
 };
 
 export const useReadAloudStore = create<ReadAloudState>()(() => IDLE);
@@ -54,8 +70,11 @@ interface PageSentences {
   sentences: Sentence[];
 }
 
-/** Created when a reading first opens, so a book that is never read aloud pays nothing for it. */
+/** The voice reading now. Created when a reading first opens, so a book never read aloud pays nothing. */
 let engine: SpeechEngine | null = null;
+let browserEngine: SpeechEngine | null = null;
+/** The downloaded voice; only exists while it is the one in use. */
+let naturalEngine: SpeechEngine | null = null;
 let stopWatchingVoices: (() => void) | null = null;
 /** Bumped to abandon the playback loop that is running, whatever it is waiting on. */
 let run = 0;
@@ -63,21 +82,25 @@ let cursor: Cursor | null = null;
 let pages = new Map<number, Promise<PageSentences>>();
 let pagesDoc: string | null = null;
 
-/** Chooses the voice that reads from now on. Takes effect from the next sentence. */
+/** Chooses the browser-kind voice that reads from now on. Takes effect from the next sentence. */
+/** Set when a voice was supplied from outside (tests), which keeps the natural voice out of the picture. */
+let supplied = false;
+
 export function setSpeechEngine(next: SpeechEngine): void {
+  supplied = true;
+  browserEngine = next;
   engine = next;
 }
 
-/** The browser's voices where it has them; otherwise a silent timer, so the reading still shows its pace. */
-function getEngine(): SpeechEngine {
-  engine ??= webSpeechAvailable() ? createWebSpeechEngine() : createTimedEngine();
-  return engine;
-}
+const activeEngine = (): SpeechEngine => engine ?? selectBrowser();
 
-/** Brings the engine, its voices and the reader's saved voice and speed up to date for a reading. */
-function prepareEngine(): void {
-  const current = getEngine();
-  useReadAloudStore.setState({ rate: loadPrefs().rate ?? 1 });
+/** Uses the browser's voices where it has them; otherwise a silent timer, so the reading still shows its pace. */
+function selectBrowser(): SpeechEngine {
+  naturalEngine?.dispose?.();
+  naturalEngine = null;
+  const current = (browserEngine ??= webSpeechAvailable() ? createWebSpeechEngine() : createTimedEngine());
+  engine = current;
+  useReadAloudStore.setState({ voiceKind: 'browser' });
   const refresh = () => {
     const all = current.voices?.() ?? [];
     const lang = navigator.language || 'en-US';
@@ -92,6 +115,65 @@ function prepareEngine(): void {
   refresh();
   stopWatchingVoices?.();
   stopWatchingVoices = current.onVoicesChanged?.(refresh) ?? null;
+  return current;
+}
+
+/** Uses the downloaded natural voice. Its code is only fetched here, so it costs nothing before this. */
+async function selectNatural(): Promise<SpeechEngine> {
+  const { createNaturalEngine } = await import('./natural/naturalEngine');
+  stopWatchingVoices?.();
+  stopWatchingVoices = null;
+  engine?.cancel();
+  naturalEngine ??= createNaturalEngine();
+  engine = naturalEngine;
+  useReadAloudStore.setState({ voiceKind: 'natural', voices: [], voiceId: null });
+  return naturalEngine;
+}
+
+/** Brings the engine, its voices and the reader's saved choices up to date for a reading. */
+async function prepareEngine(): Promise<void> {
+  const prefs = loadPrefs();
+  const supported = !supplied && naturalVoiceSupported();
+  const installed = supported && (await isInstalled());
+  useReadAloudStore.setState({
+    rate: prefs.rate ?? 1,
+    naturalSupported: supported,
+    naturalInstalled: installed,
+    notice: null,
+  });
+  if (installed && prefs.engine === 'natural') await selectNatural();
+  else selectBrowser();
+}
+
+/** The natural voice could not run: carry on with the browser's, and say why. */
+function fallBackToBrowser(notice: string): void {
+  savePrefs({ engine: 'browser' });
+  selectBrowser();
+  useReadAloudStore.setState({ notice });
+}
+
+/** Switches to the natural voice (once downloaded); a reading in progress carries on in it. */
+export async function chooseNaturalVoice(): Promise<void> {
+  if (!useReadAloudStore.getState().naturalInstalled) return;
+  savePrefs({ engine: 'natural' });
+  await selectNatural();
+  useReadAloudStore.setState({ notice: null });
+  if (useReadAloudStore.getState().status === 'playing' && cursor) void play(cursor);
+}
+
+/** Called when the dialog has finished downloading the voice; using it is the reader's next choice. */
+export function naturalVoiceDownloaded(): void {
+  useReadAloudStore.setState({ naturalInstalled: true });
+}
+
+/** Deletes the downloaded voice and goes back to the browser's. */
+export async function removeNaturalVoice(): Promise<void> {
+  if (useReadAloudStore.getState().voiceKind === 'natural') {
+    savePrefs({ engine: 'browser' });
+    selectBrowser();
+  }
+  await removeInstalled();
+  useReadAloudStore.setState({ naturalInstalled: false });
 }
 
 // ------------------------------------------------------------------ sentences
@@ -238,6 +320,35 @@ async function show(at: Cursor): Promise<Reading> {
   return reading;
 }
 
+/** Gets a voice that takes time to start (the natural one) ready, falling back to the browser's if it can't. */
+async function warmEngine(mine: number): Promise<void> {
+  const current = activeEngine();
+  if (!current.warm) return;
+  useReadAloudStore.setState({ loading: true });
+  try {
+    await current.warm();
+  } catch (error) {
+    console.warn('The natural voice could not start:', error);
+    if (mine === run) {
+      fallBackToBrowser('The natural voice could not start on this device, so the browser voice is reading.');
+    }
+  } finally {
+    if (mine === run) useReadAloudStore.setState({ loading: false });
+  }
+}
+
+/** Tells the voice what comes next, so it can have it ready before this sentence ends. */
+async function prefetchNext(at: Cursor, mine: number): Promise<void> {
+  try {
+    const next = await move(at, 1);
+    if (!next || mine !== run) return;
+    const { sentences } = await loadPage(next.page);
+    activeEngine().prefetch?.(sentences[next.index].text, { rate: useReadAloudStore.getState().rate });
+  } catch {
+    // A hint only: the next sentence will be prepared when its turn comes.
+  }
+}
+
 /** Reads from `from` (default: where the reader is) to the end of the book, one sentence at a time. */
 async function play(from: Cursor | null): Promise<void> {
   const mine = ++run;
@@ -245,12 +356,16 @@ async function play(from: Cursor | null): Promise<void> {
   watchPages();
   try {
     let at = from ?? (await atSelection()) ?? (await firstVisible());
+    await warmEngine(mine);
     while (at && mine === run) {
       const reading = await show(at);
       if (mine !== run) return;
       useReadAloudStore.setState({ status: 'playing' });
       follow(reading);
-      await getEngine().speak(reading.sentence.text, { rate: useReadAloudStore.getState().rate });
+      const { rate } = useReadAloudStore.getState();
+      const speaking = activeEngine().speak(reading.sentence.text, { rate });
+      void prefetchNext(at, mine);
+      await speaking;
       if (mine !== run) return;
       at = await move(at, 1);
     }
@@ -269,10 +384,11 @@ async function play(from: Cursor | null): Promise<void> {
 export async function startReadAloud(): Promise<void> {
   if (useReadAloudStore.getState().status !== 'idle') return;
   const mine = ++run;
-  prepareEngine();
   useReadAloudStore.setState({ status: 'paused', following: true });
   watchPages();
   try {
+    await prepareEngine();
+    if (mine !== run) return;
     const at = (await atSelection()) ?? (await firstVisible());
     if (mine !== run) return;
     if (!at) stopReadAloud();
@@ -306,10 +422,15 @@ export function stopReadAloud(): void {
   detach?.();
   stopWatchingVoices?.();
   stopWatchingVoices = null;
+  if (naturalEngine) {
+    naturalEngine.dispose?.();
+    naturalEngine = null;
+    engine = null;
+  }
   cursor = null;
   pages = new Map();
   pagesDoc = null;
-  useReadAloudStore.setState({ status: 'idle', reading: null, following: true });
+  useReadAloudStore.setState({ status: 'idle', reading: null, following: true, loading: false });
 }
 
 /** Moves to the sentence before or after the current one; keeps playing, or stays paused on it. */
@@ -353,9 +474,10 @@ async function jumpTo(page: number, x: number, y: number): Promise<void> {
 }
 
 export function setReadAloudVoice(id: string | null): void {
+  savePrefs({ voiceId: id, engine: 'browser' });
+  if (useReadAloudStore.getState().voiceKind === 'natural') selectBrowser();
   engine?.setVoice?.(id);
   useReadAloudStore.setState({ voiceId: id });
-  savePrefs({ voiceId: id });
   // Said again in the new voice, rather than finishing the sentence in the old one.
   if (useReadAloudStore.getState().status === 'playing' && cursor) void play(cursor);
 }

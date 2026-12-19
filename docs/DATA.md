@@ -177,7 +177,10 @@ OneDrive could work the same way (a Microsoft Entra app with Microsoft Graph); i
 
 Nothing leaves the reader's devices except through services they choose (their own cloud
 folder, a Google Drive folder they link, or backup files). Scriptorium has no analytics and makes
-no network requests of its own beyond loading the app and dictionary lookups: when the reader asks
+no network requests of its own beyond loading the app, dictionary lookups and an optional voice download: when the reader asks
 to define a word, that word (and nothing else) is sent to [Wiktionary](https://en.wiktionary.org).
+The optional natural read-aloud voice is downloaded once from [Hugging Face](https://huggingface.co)
+when the reader asks for it (the request carries no book text); it then runs on the device, and the
+books being read never leave it.
 With a Google Drive folder linked, the browser talks to Google directly; nothing passes through
 any other server.

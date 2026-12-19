@@ -357,4 +357,32 @@ describe('read aloud playback', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), { smooth: true });
     viewport.remove();
   });
+
+  describe('a voice that takes time to start', () => {
+    it('is warmed before the first sentence, and told what comes next', async () => {
+      openBook([['One. Two.']]);
+      const voice = fakeVoice();
+      const warm = vi.fn(() => Promise.resolve());
+      const prefetch = vi.fn();
+      setSpeechEngine({ ...voice.engine, warm, prefetch });
+
+      await startPlaying();
+      await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
+      expect(warm).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(prefetch).toHaveBeenCalledWith('Two.', { rate: 1 }));
+    });
+
+    it('reads on with the browser voice and says so when it cannot start', async () => {
+      openBook([['One.']]);
+      const voice = fakeVoice();
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      setSpeechEngine({ ...voice.engine, warm: () => Promise.reject(new Error('no GPU')) });
+
+      await startPlaying();
+      await vi.waitFor(() => expect(voice.texts()).toEqual(['One.']));
+      expect(state().notice).toMatch(/natural voice could not start/i);
+      expect(state().loading).toBe(false);
+      expect(JSON.parse(localStorage.getItem('scriptorium.readAloud') ?? '{}').engine).toBe('browser');
+    });
+  });
 });

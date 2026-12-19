@@ -13,6 +13,12 @@ export interface SpeechEngine {
   speak(text: string, options: { rate: number }): Promise<void>;
   /** Stops what is being spoken now; its `speak` promise resolves. Safe to call when idle. */
   cancel(): void;
+  /** Gets the voice ready (a downloaded voice has to be loaded into memory first). Called before the first sentence. */
+  warm?(): Promise<void>;
+  /** A hint of what will be spoken next, so a voice that takes time to prepare speech can do so ahead and leave no gap. */
+  prefetch?(text: string, options: { rate: number }): void;
+  /** Lets go of everything the voice holds (memory, workers) when it will not be used again soon. */
+  dispose?(): void;
   /** The voices the reader can choose from. Absent for an engine with a single voice. */
   voices?(): VoiceInfo[];
   /** Uses the voice with this id from the next sentence on; null for the engine's own default. */
