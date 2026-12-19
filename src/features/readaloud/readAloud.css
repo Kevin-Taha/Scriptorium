@@ -1,0 +1,58 @@
+/* The sentence being read, drawn over its page. */
+.read-aloud-highlights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.read-aloud-highlight {
+  position: absolute;
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  transition: var(--transition-colors);
+}
+
+/* Floats at the top right of the pages while a reading is under way. */
+.read-aloud-player {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: var(--z-return-pill);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  color: var(--color-float-text);
+  background: var(--color-float-bg);
+  border: 1px solid var(--color-float-border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-lg);
+}
+
+.read-aloud-player__rate {
+  height: 32px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+/* The player is dark in every theme, so its buttons take the float colors, not the theme's ink. */
+.read-aloud-player .btn {
+  color: inherit;
+}
+.read-aloud-player .btn:hover {
+  background: color-mix(in srgb, var(--color-float-text) 14%, transparent);
+}
+.read-aloud-player .lucide {
+  width: 18px;
+  height: 18px;
+}
+.read-aloud-player__rate option {
+  color: initial;
+}

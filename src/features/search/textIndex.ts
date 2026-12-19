@@ -131,7 +131,7 @@ export class TextIndex {
   }
 }
 
-async function extractPage(pdf: PDFDocumentProxy, number: number): Promise<PageText> {
+export async function extractPage(pdf: PDFDocumentProxy, number: number): Promise<PageText> {
   const page = await pdf.getPage(number);
   const content = await page.getTextContent();
   const items: TextItemLike[] = [];

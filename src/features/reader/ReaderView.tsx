@@ -33,6 +33,8 @@ import { PageNoteMarkers } from '../notes/PageNoteMarkers';
 import { SelectionNotePopover } from '../notes/SelectionNotePopover';
 import { GoToPalette } from '../palette/GoToPalette';
 import { openGoTo } from '../palette/paletteStore';
+import { ReadAloudHighlight } from '../readaloud/ReadAloudHighlight';
+import { ReadAloudPlayer } from '../readaloud/ReadAloudPlayer';
 import { SearchHighlights } from '../search/SearchHighlights';
 import { useSearchShortcut } from '../search/useSearchShortcut';
 import type { FigureClickHandler } from './pageRenderer';
@@ -45,6 +47,7 @@ const renderMargin = (page: number, size: PageSize) => <MarginColumn page={page}
 const renderAnnotations = (page: number, size: PageSize) => (
   <>
     <PageHighlights page={page} size={size} />
+    <ReadAloudHighlight page={page} />
     <SearchHighlights page={page} size={size} />
     <PageNoteMarkers page={page} />
     <BookmarkRibbon page={page} />
@@ -133,6 +136,7 @@ export function ReaderView() {
           {/* Mounted after the ruler so the map (and its preview card) paint above the ruler's veil. */}
           {readingRuler && <ReadingRuler />}
           {bookMap && <BookMap />}
+          <ReadAloudPlayer />
           <ReturnPill />
           {capturing || figure ? (
             <FigureCaptureControls

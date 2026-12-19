@@ -97,6 +97,13 @@ export const COMMANDS = {
     keys: [{ key: 'f' }],
   },
   ruler: { label: 'Reading ruler', group: 'Read', scope: 'reader', keys: [{ key: 'r' }] },
+  'read-aloud': {
+    label: 'Read aloud',
+    detail: 'Starts at the top of the page; again to pause or resume',
+    group: 'Read',
+    scope: 'reader',
+    keys: [{ key: 'a' }],
+  },
   'zoom-in': {
     label: 'Zoom in',
     group: 'Read',

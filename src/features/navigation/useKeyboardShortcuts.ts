@@ -8,6 +8,7 @@ import { exitFocusMode, toggleFocusMode, useFocusStore } from '../focus/focusSto
 import { useNotesStore } from '../notes/notesStore';
 import { addNoteFromSelection } from '../notes/selectionNote';
 import { openGoTo } from '../palette/paletteStore';
+import { toggleReadAloud } from '../readaloud/readAloudStore';
 import { useReaderStore } from '../reader/readerStore';
 import { setZoomMode, zoomIn, zoomOut } from '../reader/zoom';
 import { useBookmarksStore } from './bookmarksStore';
@@ -21,6 +22,7 @@ const READER_SHORTCUTS = [
   'go-to',
   'focus',
   'ruler',
+  'read-aloud',
   'sidebar',
   'review',
   'back',
@@ -68,6 +70,9 @@ export function useKeyboardShortcuts(): void {
           break;
         case 'ruler':
           useSettingsStore.getState().toggle('readingRuler');
+          break;
+        case 'read-aloud':
+          toggleReadAloud();
           break;
         case 'sidebar':
           reader.toggleSidebar();
