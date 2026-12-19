@@ -182,5 +182,8 @@ to define a word, that word (and nothing else) is sent to [Wiktionary](https://e
 The optional natural read-aloud voice is downloaded once from [Hugging Face](https://huggingface.co)
 when the reader asks for it (the request carries no book text); it then runs on the device, and the
 books being read never leave it.
+Read aloud also lists the voices the browser provides. Some are online voices (Edge's "Online
+(Natural)" ones, for example) that send each sentence to the voice's provider; they are listed apart
+and are never chosen unless the reader picks one.
 With a Google Drive folder linked, the browser talks to Google directly; nothing passes through
 any other server.

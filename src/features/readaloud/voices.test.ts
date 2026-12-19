@@ -31,17 +31,24 @@ describe('voicesFor', () => {
 });
 
 describe('pickDefaultVoice', () => {
-  it('prefers a natural-sounding voice', () => {
-    expect(pickDefaultVoice(ALL, 'en-US')).toBe('Microsoft Aria Online (Natural) - English (United States)');
+  it('prefers a natural-sounding voice that runs on the device', () => {
+    const premium = voice('Ava (Premium)', 'en-US');
+    expect(pickDefaultVoice([...ALL, premium], 'en-US')).toBe('Ava (Premium)');
   });
 
-  it('leaves the choice to the engine when no voice stands out', () => {
-    expect(
-      pickDefaultVoice(
-        ALL.filter((v) => !/Natural/.test(v.name)),
-        'en-US',
-      ),
-    ).toBeNull();
+  it('never picks an online voice by itself', () => {
+    const online = voice('Microsoft Ana Online (Natural)', 'en-US', false);
+    expect(pickDefaultVoice([online, voice('Microsoft Zira', 'en-US')], 'en-US')).toBe('Microsoft Zira');
+    expect(pickDefaultVoice([online], 'en-US')).toBeNull();
+  });
+
+  it("follows the browser's own default, then a familiar voice, over alphabetical order", () => {
+    const list = [voice('Albert', 'en-US'), voice('Samantha', 'en-US')];
+    expect(pickDefaultVoice(list, 'en-US')).toBe('Samantha');
+    expect(pickDefaultVoice([...list, { ...voice('Fred', 'en-US'), isDefault: true }], 'en-US')).toBe('Fred');
+  });
+
+  it('leaves the choice to the engine when there are no voices', () => {
     expect(pickDefaultVoice([], 'en-US')).toBeNull();
   });
 });

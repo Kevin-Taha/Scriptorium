@@ -8,6 +8,8 @@ export interface VoiceInfo {
   lang: string;
   /** Runs on the device itself, so it works offline. */
   local: boolean;
+  /** The browser's own choice of voice. */
+  isDefault?: boolean;
 }
 
 /** Words voice makers use for their better, neural-sounding voices. */
@@ -34,10 +36,19 @@ function score(voice: VoiceInfo, lang: string): number {
   return points;
 }
 
-/** The voice to use when the reader hasn't chosen: the best-sounding one for `lang`, or null for the engine's own default. */
+/** Well-liked voices that ship with Windows, macOS and iOS, to choose over whatever sorts first. */
+const FAMILIAR = /\b(david|zira|mark|samantha|alex|daniel|karen)\b/i;
+
+/**
+ * The voice to use when the reader hasn't chosen: the best one for `lang` that runs on this device.
+ * Online voices send the text to their provider, so they are only ever used when picked by hand.
+ * Null (the engine's own default) if the device has no voice of its own for the language.
+ */
 export function pickDefaultVoice(voices: readonly VoiceInfo[], lang: string): string | null {
-  const [best] = voicesFor(voices, lang);
-  return best && NATURAL.test(best.name) ? best.id : null;
+  const rank = (voice: VoiceInfo) =>
+    NATURAL.test(voice.name) ? 3 : voice.isDefault ? 2 : FAMILIAR.test(voice.name) ? 1 : 0;
+  const own = voicesFor(voices, lang).filter((v) => v.local && primary(v.lang) === primary(lang));
+  return own.sort((a, b) => rank(b) - rank(a))[0]?.id ?? null;
 }
 
 /** A name short enough for a menu: "Microsoft Aria Online (Natural) - English (United States)" becomes "Aria Online (Natural)". */

@@ -111,7 +111,7 @@ function selectBrowser(): SpeechEngine {
     const chosen = all.find((voice) => voice.id === voiceId);
     if (chosen && !voices.includes(chosen)) voices.push(chosen);
     current.setVoice?.(voiceId);
-    useReadAloudStore.setState({ voices: all.length > 1 ? voices : [], voiceId });
+    useReadAloudStore.setState({ voices, voiceId });
   };
   refresh();
   stopWatchingVoices?.();
@@ -122,12 +122,11 @@ function selectBrowser(): SpeechEngine {
 /** Uses the downloaded natural voice. Its code is only fetched here, so it costs nothing before this. */
 async function selectNatural(): Promise<SpeechEngine> {
   const { createNaturalEngine } = await import('./natural/naturalEngine');
-  stopWatchingVoices?.();
-  stopWatchingVoices = null;
   engine?.cancel();
   naturalEngine ??= createNaturalEngine();
   engine = naturalEngine;
-  useReadAloudStore.setState({ voiceKind: 'natural', voices: [], voiceId: null });
+  // The browser's voices stay listed, so switching back is one choice away.
+  useReadAloudStore.setState({ voiceKind: 'natural' });
   return naturalEngine;
 }
 
@@ -142,8 +141,8 @@ async function prepareEngine(): Promise<void> {
     naturalInstalled: installed,
     notice: null,
   });
+  selectBrowser();
   if (installed && prefs.engine === 'natural') await selectNatural();
-  else selectBrowser();
 }
 
 /** The natural voice could not run: carry on with the browser's, and say why. */
