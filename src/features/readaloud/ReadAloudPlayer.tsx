@@ -12,13 +12,19 @@ import {
   toggleReadAloud,
   useReadAloudStore,
 } from './readAloudStore';
-import { voiceLabel } from './voices';
+import { type VoiceInfo, voiceLabel } from './voices';
 import './readAloud.css';
 
 const NATURAL = 'natural';
 const MANAGE = 'manage-natural';
 
 /** The controls for reading aloud; they appear while a reading is under way and nowhere else. */
+const voiceOption = (voice: VoiceInfo) => (
+  <option key={voice.id} value={voice.id} title={voice.name}>
+    {voiceLabel(voice)}
+  </option>
+);
+
 export function ReadAloudPlayer() {
   const status = useReadAloudStore((s) => s.status);
   const rate = useReadAloudStore((s) => s.rate);
@@ -86,11 +92,12 @@ export function ReadAloudPlayer() {
             }}
           >
             {voiceId === null && voiceKind === 'browser' && <option value="">Default voice</option>}
-            {voices.map((voice) => (
-              <option key={voice.id} value={voice.id} title={voice.name}>
-                {voiceLabel(voice)}
-              </option>
-            ))}
+            {voices.filter((voice) => voice.local).map(voiceOption)}
+            {voices.some((voice) => !voice.local) && (
+              <optgroup label="Online (sends text to the provider)">
+                {voices.filter((voice) => !voice.local).map(voiceOption)}
+              </optgroup>
+            )}
             {naturalSupported && (
               <option value={NATURAL}>
                 {naturalInstalled ? 'Natural voice' : 'Natural voice (download)…'}

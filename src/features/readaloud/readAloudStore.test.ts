@@ -138,14 +138,14 @@ describe('read aloud playback', () => {
   });
 
   describe('voice and speed', () => {
-    it('offers the voices, starting on the most natural one', async () => {
+    it('offers the voices, starting on one that runs on the device', async () => {
       openBook([['One.']]);
       const voice = voiceWithChoices();
       setSpeechEngine(voice.engine);
       await startReadAloud();
-      expect(state().voiceId).toBe('aria');
+      expect(state().voiceId).toBe('david');
       expect(state().voices.map((v) => v.id)).toEqual(['aria', 'david']);
-      expect(voice.chosen.at(-1)).toBe('aria');
+      expect(voice.chosen.at(-1)).toBe('david');
       expect(voice.listening()).toBe(true);
       stopReadAloud();
       expect(voice.listening()).toBe(false);

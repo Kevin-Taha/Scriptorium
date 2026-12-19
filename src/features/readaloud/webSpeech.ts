@@ -89,9 +89,13 @@ export function createWebSpeechEngine(
       stop();
     },
     voices(): VoiceInfo[] {
-      return synth
-        .getVoices()
-        .map((v) => ({ id: v.voiceURI, name: v.name, lang: v.lang, local: v.localService }));
+      return synth.getVoices().map((v) => ({
+        id: v.voiceURI,
+        name: v.name,
+        lang: v.lang,
+        local: v.localService,
+        isDefault: v.default,
+      }));
     },
     setVoice(id) {
       voiceId = id;
