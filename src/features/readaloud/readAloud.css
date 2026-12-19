@@ -60,6 +60,7 @@
 }
 
 .read-aloud-player__voice option,
+.read-aloud-player__voice optgroup,
 .read-aloud-player__rate option {
   color: initial;
 }

@@ -92,16 +92,16 @@ export function ReadAloudPlayer() {
             }}
           >
             {voiceId === null && voiceKind === 'browser' && <option value="">Default voice</option>}
+            {naturalSupported && (
+              <option value={NATURAL}>
+                {naturalInstalled ? 'Natural voice' : 'Natural voice (download)…'}
+              </option>
+            )}
             {voices.filter((voice) => voice.local).map(voiceOption)}
             {voices.some((voice) => !voice.local) && (
               <optgroup label="Online (sends text to the provider)">
                 {voices.filter((voice) => !voice.local).map(voiceOption)}
               </optgroup>
-            )}
-            {naturalSupported && (
-              <option value={NATURAL}>
-                {naturalInstalled ? 'Natural voice' : 'Natural voice (download)…'}
-              </option>
             )}
             {naturalSupported && naturalInstalled && <option value={MANAGE}>Remove natural voice…</option>}
           </select>
