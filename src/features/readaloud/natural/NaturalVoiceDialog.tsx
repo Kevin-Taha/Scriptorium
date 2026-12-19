@@ -126,12 +126,12 @@ function VoiceDialog() {
         {phase.name === 'offer' && (
           <>
             <p>
-              The voice is downloaded once, about {formatBytes(EXPECTED_BYTES)}, and kept on this device. After
-              that it reads without the internet and nothing you read leaves your device.
+              The voice is downloaded once, about {formatBytes(EXPECTED_BYTES)}, and kept on this device.
+              After that it reads without the internet and nothing you read leaves your device.
             </p>
             <p className="voice-dialog__note">
-              It needs a recent browser and a capable graphics chip. Reading starts a few seconds slower than the
-              browser's voices, and on an older device it may not keep up.
+              It needs a recent browser and a capable graphics chip. Reading starts a few seconds slower than
+              the browser's voices, and on an older device it may not keep up.
             </p>
             <div className="voice-dialog__actions">
               <button type="button" className="btn btn--primary" onClick={() => void download()}>
@@ -178,8 +178,9 @@ function VoiceDialog() {
               </p>
             ) : (
               <p>
-                The voice is ready, but this device took {phase.ratio.toFixed(1)}× as long to make speech as the
-                speech lasts, so reading may pause between sentences. You can try it, or remove the download.
+                The voice is ready, but this device took {phase.ratio.toFixed(1)}× as long to make speech as
+                the speech lasts, so reading may pause between sentences. You can try it, or remove the
+                download.
               </p>
             )}
             <div className="voice-dialog__actions">
@@ -198,8 +199,8 @@ function VoiceDialog() {
         {phase.name === 'manage' && (
           <>
             <p>
-              The natural voice is on this device, using about {formatBytes(EXPECTED_BYTES)}. Removing it frees that
-              space; you can download it again later.
+              The natural voice is on this device, using about {formatBytes(EXPECTED_BYTES)}. Removing it
+              frees that space; you can download it again later.
             </p>
             <div className="voice-dialog__actions">
               <button type="button" className="btn" onClick={() => void remove()}>

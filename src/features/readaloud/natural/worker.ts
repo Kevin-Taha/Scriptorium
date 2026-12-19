@@ -112,7 +112,9 @@ async function synthesize(voice: Loaded, text: string, speed: number): Promise<F
   for (const piece of splitForModel(text)) pieces.push(await synthesizePiece(voice, piece, speed));
   if (pieces.length === 1) return pieces[0];
   const gap = Math.round((PIECE_GAP / speed) * SAMPLE_RATE);
-  const out = new Float32Array(pieces.reduce((sum, piece) => sum + piece.length, 0) + gap * (pieces.length - 1));
+  const out = new Float32Array(
+    pieces.reduce((sum, piece) => sum + piece.length, 0) + gap * (pieces.length - 1),
+  );
   let at = 0;
   for (const piece of pieces) {
     out.set(piece, at);
@@ -123,7 +125,7 @@ async function synthesize(voice: Loaded, text: string, speed: number): Promise<F
 
 const SAMPLE_SENTENCE = 'The initial acceleration describes a useful quantity in the experiment.';
 
-onmessage = async ({ data }: MessageEvent<ToWorker>) => {
+self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   try {
     if (data.type === 'load') {
       setAppBase(data.base);

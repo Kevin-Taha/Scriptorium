@@ -28,9 +28,14 @@ const VOICE_FILES: Record<string, string> = {
   'ort-wasm-simd-threaded.jsep.mjs': path.join(ortDist, 'ort-wasm-simd-threaded.jsep.mjs'),
   'ort-wasm-simd-threaded.jsep.wasm': path.join(ortDist, 'ort-wasm-simd-threaded.jsep.wasm'),
   ...Object.fromEntries(
-    ['spacy-tokenizer.json', 'tagger.json', 'us_gold.json', 'us_silver.json', 'bart-us.json', 'bart-us.bin'].map(
-      (name) => [`misaki/${name}`, path.join(misakiData, name)],
-    ),
+    [
+      'spacy-tokenizer.json',
+      'tagger.json',
+      'us_gold.json',
+      'us_silver.json',
+      'bart-us.json',
+      'bart-us.bin',
+    ].map((name) => [`misaki/${name}`, path.join(misakiData, name)]),
   ),
 };
 
@@ -54,7 +59,7 @@ function naturalVoiceAssets(): Plugin {
         // at the `voice/` copy instead, so drop that one rather than precache 21 MB under assets/.
         for (const key of Object.keys(bundle)) if (/ort-wasm.*\.wasm$/.test(key)) delete bundle[key];
         for (const [name, file] of Object.entries(VOICE_FILES)) {
-        this.emitFile({ type: 'asset', fileName: `voice/${name}`, source: readFileSync(file) });
+          this.emitFile({ type: 'asset', fileName: `voice/${name}`, source: readFileSync(file) });
         }
       },
     },

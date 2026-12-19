@@ -144,7 +144,7 @@ export async function isInstalled(): Promise<boolean> {
   try {
     const files = await caches.open(FILES_CACHE);
     if (!(await files.match(voiceUrl(RUNTIME_BINARY))) || !(await files.match(VOICE_URL))) return false;
-    return (await modelStore.has(MODEL_FILE));
+    return await modelStore.has(MODEL_FILE);
   } catch {
     return false;
   }

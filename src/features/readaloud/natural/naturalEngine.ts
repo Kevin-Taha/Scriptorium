@@ -13,7 +13,10 @@ type Request = ToWorker extends infer M ? (M extends { id: number } ? Omit<M, 'i
 class Runtime {
   private readonly worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   private nextId = 1;
-  private readonly pending = new Map<number, { resolve(message: FromWorker): void; reject(error: Error): void }>();
+  private readonly pending = new Map<
+    number,
+    { resolve(message: FromWorker): void; reject(error: Error): void }
+  >();
   onBytes: ((bytes: number) => void) | null = null;
 
   constructor() {

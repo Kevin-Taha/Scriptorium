@@ -36,7 +36,12 @@ describe('pickDefaultVoice', () => {
   });
 
   it('leaves the choice to the engine when no voice stands out', () => {
-    expect(pickDefaultVoice(ALL.filter((v) => !/Natural/.test(v.name)), 'en-US')).toBeNull();
+    expect(
+      pickDefaultVoice(
+        ALL.filter((v) => !/Natural/.test(v.name)),
+        'en-US',
+      ),
+    ).toBeNull();
     expect(pickDefaultVoice([], 'en-US')).toBeNull();
   });
 });

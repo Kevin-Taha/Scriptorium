@@ -98,7 +98,8 @@ const activeEngine = (): SpeechEngine => engine ?? selectBrowser();
 function selectBrowser(): SpeechEngine {
   naturalEngine?.dispose?.();
   naturalEngine = null;
-  const current = (browserEngine ??= webSpeechAvailable() ? createWebSpeechEngine() : createTimedEngine());
+  browserEngine ??= webSpeechAvailable() ? createWebSpeechEngine() : createTimedEngine();
+  const current = browserEngine;
   engine = current;
   useReadAloudStore.setState({ voiceKind: 'browser' });
   const refresh = () => {
