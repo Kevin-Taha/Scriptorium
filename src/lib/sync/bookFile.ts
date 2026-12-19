@@ -115,16 +115,23 @@ function parseFigure(value: unknown): PageRect | null {
   return rect.x + rect.w <= 1 && rect.y + rect.h <= 1 ? rect : null;
 }
 
-function parseHighlight(v: Json, docId: DocId): Highlight | null {
-  if (!isString(v.id) || !isNumber(v.page) || !isString(v.text) || !isColor(v.color)) return null;
-  if (!isNumber(v.createdAt) || !isNumber(v.updatedAt)) return null;
+function parseHighlightPage(v: Json) {
+  if (!isNumber(v.page)) return null;
   const rects = parseList(v.rects, parseRect);
-  if (rects.length === 0) return null;
+  return rects.length ? { page: v.page, rects } : null;
+}
+
+function parseHighlight(v: Json, docId: DocId): Highlight | null {
+  if (!isString(v.id) || !isString(v.text) || !isColor(v.color)) return null;
+  if (!isNumber(v.createdAt) || !isNumber(v.updatedAt)) return null;
+  const first = parseHighlightPage(v);
+  if (!first) return null;
+  const continuations = parseList(v.continuations, parseHighlightPage).filter((p) => p.page > first.page);
   return {
     id: v.id,
     docId,
-    page: v.page,
-    rects,
+    ...first,
+    ...(continuations.length && { continuations }),
     text: v.text,
     color: v.color,
     createdAt: v.createdAt,

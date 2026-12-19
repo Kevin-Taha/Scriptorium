@@ -108,6 +108,20 @@ export function highlightAnchorY(highlight: Pick<Highlight, 'rects'>): number {
   return first ? first.y + first.h / 2 : 0;
 }
 
+/** Drawing and hit-testing use this page's rectangles, but edits always target the same highlight id. */
+export function highlightsForPage(highlights: readonly Highlight[], page: number): Highlight[] {
+  const onPage: Highlight[] = [];
+  for (const highlight of highlights) {
+    if (highlight.page === page) {
+      onPage.push(highlight);
+    } else {
+      const part = highlight.continuations?.find((part) => part.page === page);
+      if (part) onPage.push({ ...highlight, ...part });
+    }
+  }
+  return onPage;
+}
+
 /** The highlight rectangle (if any) containing the page-fraction point, with a little slack. */
 export function rectAt(
   highlight: Pick<Highlight, 'rects'>,

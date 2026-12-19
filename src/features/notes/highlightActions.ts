@@ -21,7 +21,8 @@ export function highlightSelection(color?: NoteColor): boolean {
   if (!docId) return false;
   const selection = readPageSelection();
   if (!selection || selection.rects.length === 0) return false;
-  addHighlight({ page: selection.page, rects: selection.rects, text: selection.text, color });
+  const { page, rects, continuations, text } = selection;
+  addHighlight({ page, rects, continuations, text, color });
   window.getSelection()?.removeAllRanges();
   return true;
 }

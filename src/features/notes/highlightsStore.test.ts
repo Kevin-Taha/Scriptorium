@@ -188,9 +188,10 @@ describe('highlightsStore', () => {
 
   it('survives a reload: highlights written before are read back', async () => {
     await openDocument();
+    const continuations = [{ page: 5, rects: rects(0.05) }];
     useHighlightsStore
       .getState()
-      .addHighlight({ page: 4, rects: rects(0.25), text: 'remember', color: 'sky' });
+      .addHighlight({ page: 4, rects: rects(0.25), continuations, text: 'remember', color: 'sky' });
     await vi.waitFor(async () => expect(await listHighlights(DOC)).toHaveLength(1));
 
     useHighlightsStore.setState({ docId: null, highlights: [] });
@@ -198,7 +199,7 @@ describe('highlightsStore', () => {
     await openDocument();
     await vi.waitFor(() =>
       expect(useHighlightsStore.getState().highlights).toMatchObject([
-        { page: 4, text: 'remember', color: 'sky', rects: rects(0.25) },
+        { page: 4, text: 'remember', color: 'sky', rects: rects(0.25), continuations },
       ]),
     );
   });
