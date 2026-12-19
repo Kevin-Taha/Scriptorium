@@ -70,6 +70,39 @@ test('select text and highlight it; it persists, changes color and links a note'
   await expect(page.locator('.margin-note')).toHaveCount(1);
 });
 
+test('a selection across a page break creates one highlight editable from either page', async ({ page }) => {
+  await goToPage(page, 4);
+  const firstPage = page.locator('.page-sheet[data-page="3"]');
+  const nextPage = page.locator('.page-sheet[data-page="4"]');
+  const start = firstPage.locator('.textLayer span').last();
+  const end = nextPage.locator('.textLayer span').first();
+  await end.evaluate((span) => span.scrollIntoView({ block: 'center' }));
+  await expect(start).toBeVisible();
+  const quote = await start.evaluate(
+    (from, to) => {
+      window.getSelection()!.setBaseAndExtent(to, to.childNodes.length, from, 0);
+      return `${from.textContent} ${to.textContent}`;
+    },
+    await end.elementHandle(),
+  );
+
+  const toolbar = page.getByRole('toolbar', { name: 'Selection actions' });
+  await expect(toolbar).toBeInViewport();
+  await toolbar.getByRole('button', { name: 'Highlight Sage' }).click();
+  const firstBar = firstPage.locator('.page-highlight');
+  const nextBar = nextPage.locator('.page-highlight');
+  await expect(firstBar).toHaveAttribute('data-note-color', 'sage');
+  await expect(nextBar).toHaveAttribute('data-note-color', 'sage');
+
+  await clickHighlight(page, nextBar);
+  const actions = page.getByRole('toolbar', { name: 'Highlight actions' });
+  await actions.getByRole('button', { name: 'Rose', exact: true }).click();
+  await expect(firstBar).toHaveAttribute('data-note-color', 'rose');
+  await actions.getByRole('button', { name: 'Add note' }).click();
+  await expect(page.getByRole('textbox', { name: 'Note text, page 3' })).toBeFocused();
+  await expect(page.locator('.margin-note__quote.is-linked')).toHaveText(quote);
+});
+
 test('deleting a highlight keeps its note, and Undo brings the highlight and link back', async ({ page }) => {
   await goToPage(page, 3);
   await selectPhrase(page, 3, PHRASE);

@@ -51,10 +51,12 @@ function mockRangeRects(rects: DOMRect[]) {
 function buildPages() {
   document.body.innerHTML = `
     <div class="page-sheet" data-page="7"><div class="textLayer"><span id="a">Margins were not empty</span><span id="b">space but a second page</span></div></div>
-    <div class="page-sheet" data-page="8"><div class="textLayer"><span id="c">Another page entirely</span></div></div>
-    <div class="page-margin">margin text</div>`;
+    <div class="page-margin">margin text</div>
+    <div class="page-sheet" data-page="8"><div class="textLayer"><span id="c">Another page entirely</span></div></div>`;
   const sheet = document.querySelector<HTMLElement>('.page-sheet[data-page="7"]')!;
   sheet.getBoundingClientRect = () => rect(100, 50, 600, 800);
+  const next = document.querySelector<HTMLElement>('.page-sheet[data-page="8"]')!;
+  next.getBoundingClientRect = () => rect(920, 100, 500, 600);
   const text = (id: string) => document.getElementById(id)!.firstChild!;
   return { text };
 }
@@ -137,10 +139,29 @@ describe('readPageSelection', () => {
     expect(result.multiline).toBe(false);
   });
 
-  it('is null when the selection spans two pages', () => {
+  it('measures each page separately and anchors the toolbar to the last selected line', () => {
     const { text } = buildPages();
-    mockRangeRects([rect(300, 70, 120, 20)]);
-    select(text('a'), 0, text('c'), 4);
+    const first = rect(850, 110, 120, 20);
+    const last = rect(950, 150, 75, 18);
+    Range.prototype.getClientRects = function () {
+      return [this.startContainer === text('b') ? first : last] as unknown as DOMRectList;
+    };
+    select(text('b'), 12, text('c'), 7);
+
+    expect(readPageSelection()).toMatchObject({
+      page: 7,
+      y: 0.95,
+      text: 'second page Another',
+      rects: [{ x: 0.1, y: 0.9375, w: 0.2, h: 0.025 }],
+      continuations: [{ page: 8, rects: [{ x: 0.1, y: 0.05, w: 0.15, h: 0.03 }] }],
+      endRect: last,
+      multiline: true,
+    });
+  });
+
+  it('rejects a selection ending in the margin', () => {
+    const { text } = buildPages();
+    select(text('b'), 0, document.querySelector('.page-margin')!.firstChild!, 6);
     expect(readPageSelection()).toBeNull();
   });
 
@@ -188,6 +209,18 @@ describe('addNoteFromSelection', () => {
     expect(notes[0].y).toBeCloseTo(0.26);
     expect(editingId).toBe(notes[0].id);
     expect(window.getSelection()!.toString()).toBe('');
+  });
+
+  it('quotes both pages in one note on the first page, excluding intervening margin text', () => {
+    const { text } = buildPages();
+    mockRangeRects([rect(850, 110, 120, 20), rect(950, 150, 75, 18)]);
+    select(text('b'), 12, text('c'), 7);
+
+    expect(addNoteFromSelection()).toBe(true);
+    expect(useNotesStore.getState().notes).toMatchObject([
+      { page: 7, y: 0.95, quote: 'second page Another' },
+    ]);
+    expect(window.getSelection()!.isCollapsed).toBe(true);
   });
 
   it('returns false when no document is open', () => {
