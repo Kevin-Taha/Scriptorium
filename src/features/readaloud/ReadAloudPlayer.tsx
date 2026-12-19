@@ -4,11 +4,13 @@ import {
   followReadAloud,
   RATES,
   setReadAloudRate,
+  setReadAloudVoice,
   skipSentence,
   stopReadAloud,
   toggleReadAloud,
   useReadAloudStore,
 } from './readAloudStore';
+import { voiceLabel } from './voices';
 import './readAloud.css';
 
 /** The controls for reading aloud; they appear while a reading is under way and nowhere else. */
@@ -16,6 +18,8 @@ export function ReadAloudPlayer() {
   const status = useReadAloudStore((s) => s.status);
   const rate = useReadAloudStore((s) => s.rate);
   const following = useReadAloudStore((s) => s.following);
+  const voices = useReadAloudStore((s) => s.voices);
+  const voiceId = useReadAloudStore((s) => s.voiceId);
   // Leaving the book ends the reading.
   useEffect(() => stopReadAloud, []);
   if (status === 'idle') return null;
@@ -50,6 +54,21 @@ export function ReadAloudPlayer() {
       >
         <SkipForward aria-hidden="true" />
       </button>
+      {voices.length > 0 && (
+        <select
+          className="read-aloud-player__voice"
+          aria-label="Voice"
+          value={voiceId ?? ''}
+          onChange={(event) => setReadAloudVoice(event.target.value || null)}
+        >
+          {voiceId === null && <option value="">Default voice</option>}
+          {voices.map((voice) => (
+            <option key={voice.id} value={voice.id} title={voice.name}>
+              {voiceLabel(voice)}
+            </option>
+          ))}
+        </select>
+      )}
       <select
         className="read-aloud-player__rate"
         aria-label="Reading speed"

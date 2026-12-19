@@ -30,6 +30,7 @@
   box-shadow: var(--shadow-lg);
 }
 
+.read-aloud-player__voice,
 .read-aloud-player__rate {
   height: 32px;
   padding: 0 6px;
@@ -53,6 +54,12 @@
   width: 18px;
   height: 18px;
 }
+.read-aloud-player__voice {
+  max-width: 150px;
+  text-overflow: ellipsis;
+}
+
+.read-aloud-player__voice option,
 .read-aloud-player__rate option {
   color: initial;
 }

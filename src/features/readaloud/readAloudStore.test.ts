@@ -8,6 +8,7 @@ import type { SpeechEngine } from './engine';
 import {
   followReadAloud,
   setReadAloudRate,
+  setReadAloudVoice,
   setSpeechEngine,
   skipSentence,
   startReadAloud,
@@ -17,6 +18,35 @@ import {
 } from './readAloudStore';
 
 const state = () => useReadAloudStore.getState();
+
+const VOICES = [
+  { id: 'david', name: 'Microsoft David - English (United States)', lang: 'en-US', local: true },
+  {
+    id: 'aria',
+    name: 'Microsoft Aria Online (Natural) - English (United States)',
+    lang: 'en-US',
+    local: false,
+  },
+];
+
+/** A voice with a choice of voices; `chosen` records what the player asked for. */
+function voiceWithChoices() {
+  const voice = fakeVoice();
+  const chosen: (string | null)[] = [];
+  let listener: (() => void) | null = null;
+  const engine: SpeechEngine = {
+    ...voice.engine,
+    voices: () => VOICES,
+    setVoice: (id) => void chosen.push(id),
+    onVoicesChanged: (next) => {
+      listener = next;
+      return () => {
+        listener = null;
+      };
+    },
+  };
+  return { ...voice, engine, chosen, listening: () => listener !== null };
+}
 
 /** A voice the test speaks for: every `speak` waits until the test says it is done. */
 function fakeVoice() {
@@ -73,6 +103,7 @@ async function startPlaying() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   stopReadAloud();
   useReadAloudStore.setState({ rate: 1 });
 });
@@ -104,6 +135,65 @@ describe('read aloud playback', () => {
     setSpeechEngine(fakeVoice().engine);
     await startReadAloud();
     expect(state().status).toBe('idle');
+  });
+
+  describe('voice and speed', () => {
+    it('offers the voices, starting on the most natural one', async () => {
+      openBook([['One.']]);
+      const voice = voiceWithChoices();
+      setSpeechEngine(voice.engine);
+      await startReadAloud();
+      expect(state().voiceId).toBe('aria');
+      expect(state().voices.map((v) => v.id)).toEqual(['aria', 'david']);
+      expect(voice.chosen.at(-1)).toBe('aria');
+      expect(voice.listening()).toBe(true);
+      stopReadAloud();
+      expect(voice.listening()).toBe(false);
+    });
+
+    it('remembers the voice and speed chosen, for the next reading', async () => {
+      openBook([['One.']]);
+      const voice = voiceWithChoices();
+      setSpeechEngine(voice.engine);
+      await startReadAloud();
+      setReadAloudVoice('david');
+      setReadAloudRate(1.75);
+      stopReadAloud();
+      useReadAloudStore.setState({ rate: 1 });
+
+      await startReadAloud();
+      expect(state().voiceId).toBe('david');
+      expect(state().rate).toBe(1.75);
+      expect(voice.chosen.at(-1)).toBe('david');
+    });
+
+    it('says the sentence again in a new voice when playing', async () => {
+      openBook([['One.']]);
+      const voice = voiceWithChoices();
+      setSpeechEngine(voice.engine);
+      await startPlaying();
+      await vi.waitFor(() => expect(voice.spoken).toHaveLength(1));
+      setReadAloudVoice('david');
+      await vi.waitFor(() => expect(voice.spoken).toHaveLength(2));
+    });
+
+    it('shows no voice choice when the engine has just one', async () => {
+      openBook([['One.']]);
+      setSpeechEngine(fakeVoice().engine);
+      await startReadAloud();
+      expect(state().voices).toEqual([]);
+    });
+
+    it('stops when the voice fails, instead of racing through the book', async () => {
+      openBook([['One. Two. Three.']]);
+      const engine: SpeechEngine = {
+        speak: () => Promise.reject(new Error('synthesis-failed')),
+        cancel() {},
+      };
+      setSpeechEngine(engine);
+      await startPlaying();
+      await vi.waitFor(() => expect(state().status).toBe('idle'));
+    });
   });
 
   describe('clicking a line', () => {

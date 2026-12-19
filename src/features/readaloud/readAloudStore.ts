@@ -3,9 +3,12 @@ import { clamp } from '@/lib/util';
 import { useReaderStore } from '../reader/readerStore';
 import type { PageText } from '../search/pageText';
 import { extractPage, getTextIndex } from '../search/textIndex';
-import { createTimedEngine, type SpeechEngine } from './engine';
 import { readPageSelection } from '../notes/selectionNote';
+import { createTimedEngine, type SpeechEngine } from './engine';
+import { loadPrefs, savePrefs } from './prefs';
 import { type Sentence, sentenceAt, splitSentences } from './sentences';
+import { pickDefaultVoice, type VoiceInfo, voicesFor } from './voices';
+import { createWebSpeechEngine, webSpeechAvailable } from './webSpeech';
 
 export const RATES = [0.8, 1, 1.25, 1.5, 1.75, 2] as const;
 
@@ -23,9 +26,20 @@ export interface ReadAloudState {
   /** The view moves with the reading; false once the reader scrolls away, until they ask to follow again. */
   following: boolean;
   reading: Reading | null;
+  /** The voices to choose from, best first; empty when the engine has just the one. */
+  voices: VoiceInfo[];
+  /** The voice in use; null is the engine's own default. */
+  voiceId: string | null;
 }
 
-const IDLE: ReadAloudState = { status: 'idle', rate: 1, following: true, reading: null };
+const IDLE: ReadAloudState = {
+  status: 'idle',
+  rate: 1,
+  following: true,
+  reading: null,
+  voices: [],
+  voiceId: null,
+};
 
 export const useReadAloudStore = create<ReadAloudState>()(() => IDLE);
 
@@ -40,7 +54,9 @@ interface PageSentences {
   sentences: Sentence[];
 }
 
-let engine: SpeechEngine = createTimedEngine();
+/** Created when a reading first opens, so a book that is never read aloud pays nothing for it. */
+let engine: SpeechEngine | null = null;
+let stopWatchingVoices: (() => void) | null = null;
 /** Bumped to abandon the playback loop that is running, whatever it is waiting on. */
 let run = 0;
 let cursor: Cursor | null = null;
@@ -50,6 +66,32 @@ let pagesDoc: string | null = null;
 /** Chooses the voice that reads from now on. Takes effect from the next sentence. */
 export function setSpeechEngine(next: SpeechEngine): void {
   engine = next;
+}
+
+/** The browser's voices where it has them; otherwise a silent timer, so the reading still shows its pace. */
+function getEngine(): SpeechEngine {
+  engine ??= webSpeechAvailable() ? createWebSpeechEngine() : createTimedEngine();
+  return engine;
+}
+
+/** Brings the engine, its voices and the reader's saved voice and speed up to date for a reading. */
+function prepareEngine(): void {
+  const current = getEngine();
+  useReadAloudStore.setState({ rate: loadPrefs().rate ?? 1 });
+  const refresh = () => {
+    const all = current.voices?.() ?? [];
+    const lang = navigator.language || 'en-US';
+    const saved = loadPrefs().voiceId;
+    const voiceId = saved && all.some((voice) => voice.id === saved) ? saved : pickDefaultVoice(all, lang);
+    const voices = voicesFor(all, lang);
+    const chosen = all.find((voice) => voice.id === voiceId);
+    if (chosen && !voices.includes(chosen)) voices.push(chosen);
+    current.setVoice?.(voiceId);
+    useReadAloudStore.setState({ voices: all.length > 1 ? voices : [], voiceId });
+  };
+  refresh();
+  stopWatchingVoices?.();
+  stopWatchingVoices = current.onVoicesChanged?.(refresh) ?? null;
 }
 
 // ------------------------------------------------------------------ sentences
@@ -199,7 +241,7 @@ async function show(at: Cursor): Promise<Reading> {
 /** Reads from `from` (default: where the reader is) to the end of the book, one sentence at a time. */
 async function play(from: Cursor | null): Promise<void> {
   const mine = ++run;
-  engine.cancel();
+  engine?.cancel();
   watchPages();
   try {
     let at = from ?? (await atSelection()) ?? (await firstVisible());
@@ -208,7 +250,7 @@ async function play(from: Cursor | null): Promise<void> {
       if (mine !== run) return;
       useReadAloudStore.setState({ status: 'playing' });
       follow(reading);
-      await engine.speak(reading.sentence.text, { rate: useReadAloudStore.getState().rate });
+      await getEngine().speak(reading.sentence.text, { rate: useReadAloudStore.getState().rate });
       if (mine !== run) return;
       at = await move(at, 1);
     }
@@ -227,6 +269,7 @@ async function play(from: Cursor | null): Promise<void> {
 export async function startReadAloud(): Promise<void> {
   if (useReadAloudStore.getState().status !== 'idle') return;
   const mine = ++run;
+  prepareEngine();
   useReadAloudStore.setState({ status: 'paused', following: true });
   watchPages();
   try {
@@ -253,14 +296,16 @@ export function toggleReadAloud(): void {
 export function pauseReadAloud(): void {
   if (useReadAloudStore.getState().status !== 'playing') return;
   run++;
-  engine.cancel();
+  engine?.cancel();
   useReadAloudStore.setState({ status: 'paused' });
 }
 
 export function stopReadAloud(): void {
   run++;
-  engine.cancel();
+  engine?.cancel();
   detach?.();
+  stopWatchingVoices?.();
+  stopWatchingVoices = null;
   cursor = null;
   pages = new Map();
   pagesDoc = null;
@@ -273,7 +318,7 @@ export async function skipSentence(step: 1 | -1): Promise<void> {
   if (status === 'idle' || !cursor) return;
   const from = cursor;
   const mine = ++run;
-  engine.cancel();
+  engine?.cancel();
   try {
     const to = await move(from, step);
     if (mine !== run) return;
@@ -307,8 +352,17 @@ async function jumpTo(page: number, x: number, y: number): Promise<void> {
   }
 }
 
+export function setReadAloudVoice(id: string | null): void {
+  engine?.setVoice?.(id);
+  useReadAloudStore.setState({ voiceId: id });
+  savePrefs({ voiceId: id });
+  // Said again in the new voice, rather than finishing the sentence in the old one.
+  if (useReadAloudStore.getState().status === 'playing' && cursor) void play(cursor);
+}
+
 export function setReadAloudRate(rate: number): void {
   useReadAloudStore.setState({ rate });
+  savePrefs({ rate });
   // Said again at the new speed, rather than carrying on at the old one until the sentence ends.
   if (useReadAloudStore.getState().status === 'playing' && cursor) void play(cursor);
 }
