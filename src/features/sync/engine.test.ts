@@ -4,6 +4,9 @@ import { DB_NAME, resetDBForTests } from '@/lib/storage/db';
 import {
   deleteNote,
   getColorKey,
+  getLibraryLayout,
+  onLibraryLayoutChange,
+  updateLibraryLayout,
   onSharedColorKeyChange,
   putColorKey,
   getDocument,
@@ -22,7 +25,8 @@ import type { BookData } from '@/lib/storage/repository';
 import { onBookDataMerged } from '@/lib/sync/apply';
 import { parseBackup, restoreBackup } from '@/lib/sync/backup';
 import { type BookFile, createBookFile, parseBookFile } from '@/lib/sync/bookFile';
-import { parseColorKeyFile, serializeColorKeyFile } from '@/lib/sync/colorKeyFile';
+import { LAYOUT_FILE_NAME, parseLayoutFile, serializeLayoutFile } from '@/lib/sync/layoutFile';
+import { COLOR_KEY_FILE_NAME, parseColorKeyFile, serializeColorKeyFile } from '@/lib/sync/colorKeyFile';
 import { getDevice, onDeviceRenamed, renameDevice, resetDeviceForTests } from '@/lib/sync/device';
 import type { LibraryDocument, MarginNote, ReadingState } from '@/lib/types';
 import { type EngineOptions, FolderSyncEngine, type FolderStore, type LinkedFolderRecord } from './engine';
@@ -805,6 +809,37 @@ describe('failures', () => {
   });
 });
 
+describe('shelves and book order', () => {
+  const layoutPath = async (device?: string) =>
+    `.scriptorium/devices/${device ?? (await getDevice()).id}/library.json`;
+  const shelves = async (root: MemoryDirectoryHandle) =>
+    parseLayoutFile(await readText(root, await layoutPath()))?.shelves.map((shelf) => shelf.name);
+
+  it('writes this device’s shelves and takes a newer arrangement from another device', async () => {
+    const root = await textbooks('Mechanics.pdf');
+    await updateLibraryLayout((layout) => ({ ...layout, shelves: [{ id: 's', name: 'Mine', books: [] }] }));
+    const { engine } = await linkedEngine(root);
+    cleanups.push(onLibraryLayoutChange(() => engine.noteSharedChange(LAYOUT_FILE_NAME)));
+    expect(await shelves(root)).toEqual(['Mine']);
+
+    await updateLibraryLayout((layout) => ({ ...layout, shelves: [{ id: 's', name: 'Edited', books: [] }] }));
+    await engine.flushWrites();
+    expect(await shelves(root)).toEqual(['Edited']);
+
+    const theirs = {
+      shelves: [{ id: 't', name: 'Theirs', books: [] }],
+      unshelved: [],
+      sort: 'title' as const,
+      updatedAt: Date.now() + 60_000,
+    };
+    await writeFile(root, await layoutPath(LAPTOP.id), serializeLayoutFile(LAPTOP, theirs));
+    await engine.sync();
+    await engine.whenIdle();
+    expect(await getLibraryLayout()).toEqual(theirs);
+    expect(await shelves(root)).toEqual(['Theirs']);
+  });
+});
+
 describe('the color key', () => {
   const colorKey = (updatedAt: number, name: string) => ({
     meanings: { amber: { icon: 'important' as const, name } },
@@ -817,7 +852,7 @@ describe('the color key', () => {
     const root = await textbooks('Mechanics.pdf');
     await putColorKey(null, colorKey(10, 'Mine'));
     const { engine } = await linkedEngine(root);
-    cleanups.push(onSharedColorKeyChange(() => engine.noteColorKeyChange()));
+    cleanups.push(onSharedColorKeyChange(() => engine.noteSharedChange(COLOR_KEY_FILE_NAME)));
     expect(parseColorKeyFile(await readText(root, await keyPath()))?.meanings.amber?.name).toBe('Mine');
 
     await putColorKey(null, colorKey(20, 'Edited'));
@@ -843,7 +878,7 @@ describe('the color key', () => {
 
     await putColorKey(null, colorKey(10, 'Mine'));
     await putColorKey(id, colorKey(10, 'This book'));
-    engine.noteColorKeyChange();
+    engine.noteSharedChange(COLOR_KEY_FILE_NAME);
     engine.noteLocalChange(id);
     await engine.flushWrites();
     expect((await ownFile(root, id))?.data.colorKey?.meanings.amber?.name).toBe('This book');

@@ -9,6 +9,7 @@ import { requestPersistentStorage } from '@/lib/storage/persistence';
 import {
   getBookData,
   getDocument,
+  getLibraryLayout,
   getReadingState,
   putBookmark,
   putDocument,
@@ -326,6 +327,78 @@ describe('resetting a book', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Reset' })).toHaveProperty('disabled', false);
     expect((await getBookData(book.id)).notes).toHaveLength(2);
+  });
+});
+
+describe('arranging books', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    for (const n of [1, 2, 3]) await putDocument(doc(n));
+  });
+
+  const titles = (container: Element = document.body) =>
+    [...container.querySelectorAll('.library__books .book-card__title, [data-shelf] .book-card__title')].map(
+      (el) => el.textContent,
+    );
+  const menu = (title: string) =>
+    fireEvent.click(screen.getByRole('button', { name: `More options for ${title}` }));
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  function moveToPhysics(title: string): void {
+    menu(title);
+    const popover = document.querySelector<HTMLElement>('.overflow-menu__popover')!;
+    fireEvent.click(within(popover).getByRole('button', { name: 'Physics' }));
+  }
+
+  async function addShelf(name: string): Promise<void> {
+    fireEvent.click(await screen.findByRole('button', { name: 'New shelf' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Shelf name' }), { target: { value: name } });
+    press('Add shelf');
+  }
+
+  it('reorders from a book’s menu, switching to "My order", and remembers it', async () => {
+    render(<LibraryView />);
+    await screen.findByRole('heading', { name: 'Your books' });
+    expect(titles()).toEqual(['Book 1', 'Book 2', 'Book 3']);
+
+    menu('Book 3');
+    press('Move earlier');
+    expect(titles()).toEqual(['Book 1', 'Book 3', 'Book 2']);
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveProperty('value', 'custom');
+    await waitFor(async () => expect((await getLibraryLayout())?.unshelved[1]).toBe(doc(3).id));
+
+    cleanup();
+    render(<LibraryView />);
+    await screen.findByRole('heading', { name: 'Your books' });
+    expect(titles()).toEqual(['Book 1', 'Book 3', 'Book 2']);
+  });
+
+  it('puts books on shelves without changing how they are sorted', async () => {
+    render(<LibraryView />);
+    await addShelf('Physics');
+    moveToPhysics('Book 2');
+
+    const shelf = document.querySelector('[data-shelf]:not([data-shelf=""])')!;
+    expect(titles(shelf)).toEqual(['Book 2']);
+    expect(screen.getByRole('combobox', { name: 'Sort' })).toHaveProperty('value', 'recent');
+
+    press('Physics');
+    expect(titles(shelf)).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Physics' }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('asks before deleting a shelf with books, and keeps the books', async () => {
+    render(<LibraryView />);
+    await addShelf('Physics');
+    moveToPhysics('Book 2');
+    press('Options for the shelf Physics');
+    press('Delete shelf…');
+    const dialog = screen.getByRole('dialog', { name: 'Delete the shelf “Physics”?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete shelf' }));
+
+    expect(screen.queryByRole('button', { name: 'Physics' })).toBeNull();
+    expect(titles()).toEqual(['Book 1', 'Book 2', 'Book 3']);
+    await waitFor(async () => expect((await getLibraryLayout())?.shelves).toEqual([]));
   });
 });
 

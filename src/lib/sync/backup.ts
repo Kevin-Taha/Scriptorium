@@ -1,14 +1,16 @@
 import { parseColorKey } from '../colorKey';
+import { parseLibraryLayout } from '../libraryLayout';
 import type { BookData } from '../storage/repository';
 import {
   getBookData,
   getColorKey,
   getDocument,
+  getLibraryLayout,
   listDocIdsWithData,
   listDocuments,
 } from '../storage/repository';
-import type { ColorKey, DocId } from '../types';
-import { mergeIntoLibrary, mergeSharedKeyIntoLibrary } from './apply';
+import type { ColorKey, DocId, LibraryLayout } from '../types';
+import { mergeIntoLibrary, mergeLayoutIntoLibrary, mergeSharedKeyIntoLibrary } from './apply';
 import { type BookInfo, bookInfoOf, type DeviceInfo, parseBookData, parseBookInfo } from './bookFile';
 import { getDevice } from './device';
 import { isEmptyBookData } from './merge';
@@ -31,6 +33,8 @@ export interface LibraryBackup {
   books: { book: BookInfo; data: BookData }[];
   /** The color key shared by all books; absent in older backups. */
   colorKey?: ColorKey;
+  /** Shelves and book order; absent in older backups. */
+  layout?: LibraryLayout;
 }
 
 export async function buildBackup(now = Date.now()): Promise<LibraryBackup> {
@@ -47,6 +51,7 @@ export async function buildBackup(now = Date.now()): Promise<LibraryBackup> {
     });
   }
   const colorKey = await getColorKey(null);
+  const layout = await getLibraryLayout();
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -54,6 +59,7 @@ export async function buildBackup(now = Date.now()): Promise<LibraryBackup> {
     device: await getDevice(),
     books,
     ...(colorKey && { colorKey }),
+    ...(layout && { layout }),
   };
 }
 
@@ -79,6 +85,8 @@ export interface RestoreSummary {
   missing: BookInfo[];
   /** The shared color key on this device was replaced by the backup's newer one. */
   colorKey?: true;
+  /** Shelves and order on this device were replaced by the backup's newer ones. */
+  layout?: true;
 }
 
 /** Validates a parsed backup file. Throws `BackupFormatError` for anything else. */
@@ -100,6 +108,7 @@ export function parseBackup(value: unknown): LibraryBackup {
   }
   const device = (v.device ?? {}) as Partial<DeviceInfo>;
   const colorKey = parseColorKey(v.colorKey);
+  const layout = parseLibraryLayout(v.layout);
   return {
     format: BACKUP_FORMAT,
     version: v.version,
@@ -107,6 +116,7 @@ export function parseBackup(value: unknown): LibraryBackup {
     device: { id: String(device.id ?? ''), name: String(device.name ?? 'Unknown device') },
     books,
     ...(colorKey && { colorKey }),
+    ...(layout && { layout }),
   };
 }
 
@@ -119,7 +129,14 @@ export async function restoreBackup(backup: LibraryBackup): Promise<RestoreSumma
     if (!(await getDocument(book.id)) && !isEmptyBookData(data)) missing.push(book);
   }
   const keyChanged = backup.colorKey ? await mergeSharedKeyIntoLibrary(backup.colorKey) : false;
-  return { books: backup.books.length, updated, missing, ...(keyChanged && { colorKey: true }) };
+  const layoutChanged = backup.layout ? await mergeLayoutIntoLibrary(backup.layout) : false;
+  return {
+    books: backup.books.length,
+    updated,
+    missing,
+    ...(keyChanged && { colorKey: true }),
+    ...(layoutChanged && { layout: true }),
+  };
 }
 
 /** Reads, validates and restores a backup file chosen by the reader. */

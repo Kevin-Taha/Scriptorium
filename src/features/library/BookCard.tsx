@@ -1,13 +1,14 @@
-import { useRef, useState } from 'react';
-import { FileX, Folder, MoreHorizontal } from 'lucide-react';
-import type { LibraryDocument, ReadingState } from '@/lib/types';
+import type { PointerEvent } from 'react';
+import { FileX, Folder } from 'lucide-react';
+import type { LibraryDocument, ReadingState, Shelf } from '@/lib/types';
 import { formatOpened, progressPercent } from './libraryUtils';
+import { OverflowMenu } from './OverflowMenu';
 
 export function BookCover({ doc, className = '' }: { doc: LibraryDocument; className?: string }) {
   return (
     <div className={`book-card__cover ${className}`} aria-hidden="true">
       {doc.coverDataUrl ? (
-        <img src={doc.coverDataUrl} alt="" />
+        <img src={doc.coverDataUrl} alt="" draggable={false} />
       ) : (
         <div className="book-card__placeholder">
           <span className="book-card__placeholder-series">Scriptorium</span>
@@ -24,30 +25,63 @@ export function isMissingFromFolder(doc: LibraryDocument): boolean {
   return doc.source?.kind === 'folder' && doc.source.missing === true;
 }
 
+/** The ways a book can be moved from its menu. */
+export interface BookArrangement {
+  shelves: Shelf[];
+  /** The shelf the book is on, or null. */
+  shelfId: string | null;
+  onMoveToShelf(shelfId: string | null): void;
+  onNewShelf(): void;
+  /** Absent when the book is already first. */
+  onEarlier?(): void;
+  /** Absent when the book is already last. */
+  onLater?(): void;
+}
+
 export function BookCard({
   doc,
   reading,
   onOpen,
   onReset,
   onRemove,
+  arrange,
+  dragging = false,
+  dropMark,
+  onDragStart,
 }: {
   doc: LibraryDocument;
   reading?: ReadingState;
   onOpen(): void;
   onReset(opener: HTMLButtonElement | null): void;
   onRemove(opener: HTMLButtonElement | null): void;
+  arrange?: BookArrangement;
+  /** This book is the one being dragged. */
+  dragging?: boolean;
+  /** Which side of this book a dragged one would land on. */
+  dropMark?: 'before' | 'after';
+  onDragStart?(event: PointerEvent): void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
   const progress = progressPercent(doc.pageCount, reading?.location);
   const folderPath = doc.source?.kind === 'folder' ? doc.source.path : null;
   const missing = isMissingFromFolder(doc);
   return (
-    <article className={`book-card ${missing ? 'is-missing' : ''}`}>
+    <article
+      className={[
+        'book-card',
+        missing && 'is-missing',
+        dragging && 'is-dragging',
+        dropMark && `drop-${dropMark}`,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      data-book-id={doc.id}
+    >
       <button
         type="button"
         className="book-card__main"
         onClick={onOpen}
+        onPointerDown={onDragStart}
+        onDragStart={(event) => event.preventDefault()}
         aria-disabled={missing || undefined}
         aria-label={`Open ${doc.title}, ${progress}% read${missing ? ', file missing from folder' : ''}`}
       >
@@ -75,57 +109,95 @@ export function BookCard({
           )}
         </span>
       </button>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: closes the menu on Escape or blur; the controls inside are buttons */}
-      <div
-        className={`book-card__menu ${menuOpen ? 'is-open' : ''}`}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMenuOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && menuOpen) {
-            event.stopPropagation();
-            setMenuOpen(false);
-            menuButton.current?.focus();
-          }
-        }}
-      >
-        <button
-          type="button"
-          ref={menuButton}
-          className="btn btn--icon btn--sm book-card__menu-button"
-          aria-label={`More options for ${doc.title}`}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <MoreHorizontal aria-hidden="true" />
-        </button>
-        {menuOpen && (
-          <div className="book-card__popover">
+      <OverflowMenu label={`More options for ${doc.title}`} className="book-card__menu">
+        {(close, opener) => (
+          <>
+            {arrange && (
+              <div className="overflow-menu__group">
+                {arrange.onEarlier && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      arrange.onEarlier?.();
+                    }}
+                  >
+                    Move earlier
+                  </button>
+                )}
+                {arrange.onLater && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      arrange.onLater?.();
+                    }}
+                  >
+                    Move later
+                  </button>
+                )}
+                {arrange.shelves.length > 0 && <p className="overflow-menu__label">Move to shelf</p>}
+                {arrange.shelves
+                  .filter((shelf) => shelf.id !== arrange.shelfId)
+                  .map((shelf) => (
+                    <button
+                      key={shelf.id}
+                      type="button"
+                      onClick={() => {
+                        close();
+                        arrange.onMoveToShelf(shelf.id);
+                      }}
+                    >
+                      {shelf.name}
+                    </button>
+                  ))}
+                {arrange.shelfId !== null && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      arrange.onMoveToShelf(null);
+                    }}
+                  >
+                    Take off shelf
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    arrange.onNewShelf();
+                  }}
+                >
+                  New shelf…
+                </button>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => {
-                setMenuOpen(false);
-                onReset(menuButton.current);
+                close();
+                onReset(opener());
               }}
             >
               Reset progress…
             </button>
             {folderPath !== null ? (
-              <p className="book-card__popover-note">Remove the file from the folder to remove this book.</p>
+              <p className="overflow-menu__note">Remove the file from the folder to remove this book.</p>
             ) : (
               <button
                 type="button"
                 onClick={() => {
-                  setMenuOpen(false);
-                  onRemove(menuButton.current);
+                  close();
+                  onRemove(opener());
                 }}
               >
                 Remove from library…
               </button>
             )}
-          </div>
+          </>
         )}
-      </div>
+      </OverflowMenu>
     </article>
   );
 }

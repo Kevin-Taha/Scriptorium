@@ -46,7 +46,9 @@ describe('BookCard', () => {
     (_name, overrides) => {
       const { onReset, onRemove } = renderCard(doc(overrides));
       openMenu();
-      const items = screen.getAllByRole('button').filter((button) => button.closest('.book-card__popover'));
+      const items = screen
+        .getAllByRole('button')
+        .filter((button) => button.closest('.overflow-menu__popover'));
       expect(items[0].textContent).toBe('Reset progress…');
       fireEvent.click(items[0]);
       expect(onReset).toHaveBeenCalledTimes(1);

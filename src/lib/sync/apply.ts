@@ -1,5 +1,10 @@
-import { type BookData, mergeSharedColorKey, updateBookData } from '../storage/repository';
-import type { ColorKey, DocId } from '../types';
+import {
+  type BookData,
+  mergeLibraryLayout,
+  mergeSharedColorKey,
+  updateBookData,
+} from '../storage/repository';
+import type { ColorKey, DocId, LibraryLayout } from '../types';
 import { mergeBookData, sameBookData } from './merge';
 
 type MergedListener = (docId: DocId, data: BookData) => void;
@@ -28,6 +33,21 @@ export function onSharedColorKeyMerged(listener: SharedKeyListener): () => void 
 export async function mergeSharedKeyIntoLibrary(incoming: ColorKey): Promise<boolean> {
   const winner = await mergeSharedColorKey(incoming);
   if (winner) for (const listener of sharedKeyListeners) listener(winner);
+  return winner !== null;
+}
+
+const layoutListeners = new Set<() => void>();
+
+/** Like `onBookDataMerged`, for the arrangement of the library. */
+export function onLibraryLayoutMerged(listener: () => void): () => void {
+  layoutListeners.add(listener);
+  return () => layoutListeners.delete(listener);
+}
+
+/** Takes `incoming` as the library's arrangement if it is newer. Returns true if it was. */
+export async function mergeLayoutIntoLibrary(incoming: LibraryLayout): Promise<boolean> {
+  const winner = await mergeLibraryLayout(incoming);
+  if (winner) for (const listener of layoutListeners) listener();
   return winner !== null;
 }
 

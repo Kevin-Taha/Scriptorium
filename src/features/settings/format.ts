@@ -62,13 +62,15 @@ export interface RestoreOutcome {
 }
 
 export function describeRestore(summary: RestoreSummary): RestoreOutcome {
-  if (summary.books === 0 && !summary.colorKey)
+  if (summary.books === 0 && !summary.colorKey && !summary.layout)
     return { message: 'That backup doesn’t contain any books.', missing: [] };
   const message =
     summary.updated > 0
       ? `Restored notes for ${plural(summary.updated, 'book')}.`
       : summary.colorKey
         ? 'Restored your color key.'
-        : 'Nothing new in that backup — your library already has it all.';
+        : summary.layout
+          ? 'Restored your shelves and book order.'
+          : 'Nothing new in that backup — your library already has it all.';
   return { message, missing: summary.missing };
 }

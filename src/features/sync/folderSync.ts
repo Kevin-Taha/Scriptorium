@@ -1,6 +1,8 @@
 import { showToast } from '@/components/Toast';
-import { onLibraryChange, onSharedColorKeyChange } from '@/lib/storage/repository';
-import { onBookDataMerged, onSharedColorKeyMerged } from '@/lib/sync/apply';
+import { onLibraryChange, onLibraryLayoutChange, onSharedColorKeyChange } from '@/lib/storage/repository';
+import { onBookDataMerged, onLibraryLayoutMerged, onSharedColorKeyMerged } from '@/lib/sync/apply';
+import { COLOR_KEY_FILE_NAME } from '@/lib/sync/colorKeyFile';
+import { LAYOUT_FILE_NAME } from '@/lib/sync/layoutFile';
 import { onDeviceRenamed } from '@/lib/sync/device';
 import { FolderSyncEngine } from './engine';
 import { provideFolderAccess } from './folderAccess';
@@ -37,8 +39,10 @@ export function startFolderSync(): Promise<void> {
   // Merges from a restored backup (or this engine's own pulls) must reach the folder too;
   // writes are skipped when nothing changed, so this can't loop.
   onBookDataMerged((docId) => sync.noteLocalChange(docId));
-  onSharedColorKeyChange(() => sync.noteColorKeyChange());
-  onSharedColorKeyMerged(() => sync.noteColorKeyChange());
+  onSharedColorKeyChange(() => sync.noteSharedChange(COLOR_KEY_FILE_NAME));
+  onSharedColorKeyMerged(() => sync.noteSharedChange(COLOR_KEY_FILE_NAME));
+  onLibraryLayoutChange(() => sync.noteSharedChange(LAYOUT_FILE_NAME));
+  onLibraryLayoutMerged(() => sync.noteSharedChange(LAYOUT_FILE_NAME));
   onDeviceRenamed(() => sync.deviceRenamed());
   startProgressNotices();
 
