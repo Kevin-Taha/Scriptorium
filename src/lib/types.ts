@@ -119,6 +119,27 @@ export interface ColorKey {
   updatedAt: number;
 }
 
+export type LibrarySort = 'recent' | 'title' | 'custom';
+
+/** A reader's named group of books. A book is on one shelf at most. */
+export interface Shelf {
+  id: string;
+  name: string;
+  books: DocId[];
+}
+
+/** The reader's arrangement of the library; merged whole, the newest edit winning. */
+export interface LibraryLayout {
+  shelves: Shelf[];
+  /** The order of books that aren't on a shelf. */
+  unshelved: DocId[];
+  /** Names the reader gave books, shown instead of the title found in the PDF. */
+  titles?: Record<DocId, string>;
+  /** Set once the reader has put books in an order of their own. */
+  arranged?: boolean;
+  updatedAt: number;
+}
+
 export interface MarginNote {
   id: string;
   docId: DocId;

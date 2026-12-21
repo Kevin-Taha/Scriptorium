@@ -1,4 +1,3 @@
-import { COLOR_KEY_FILE_NAME } from '@/lib/sync/colorKeyFile';
 import type { DocId } from '@/lib/types';
 import type { FsDirectoryHandle, FsFileHandle } from './fs';
 import {
@@ -91,21 +90,24 @@ export interface DeviceFileEntry extends FileStamp {
   handle: FsFileHandle;
 }
 
-export interface DeviceKeyEntry extends FileStamp {
+export interface DeviceSharedEntry extends FileStamp {
   deviceId: string;
   path: string;
   handle: FsFileHandle;
 }
 
-/** Lists every device's copy of the shared color key, reading only file metadata. */
-export async function scanColorKeyFiles(syncDir: FsDirectoryHandle): Promise<DeviceKeyEntry[]> {
-  const result: DeviceKeyEntry[] = [];
+/** Lists every device's copy of a file that isn't about one book, such as the color key. */
+export async function scanSharedFiles(
+  syncDir: FsDirectoryHandle,
+  fileName: string,
+): Promise<DeviceSharedEntry[]> {
+  const result: DeviceSharedEntry[] = [];
   for await (const devicesDir of syncDir.values()) {
     if (devicesDir.kind !== 'directory' || devicesDir.name !== DEVICES_DIR) continue;
     for await (const deviceDir of devicesDir.values()) {
       if (deviceDir.kind !== 'directory' || !isDeviceDirectoryName(deviceDir.name)) continue;
       for await (const entry of deviceDir.values()) {
-        if (entry.kind !== 'file' || entry.name !== COLOR_KEY_FILE_NAME) continue;
+        if (entry.kind !== 'file' || entry.name !== fileName) continue;
         try {
           const file = await entry.getFile();
           result.push({
@@ -116,7 +118,7 @@ export async function scanColorKeyFiles(syncDir: FsDirectoryHandle): Promise<Dev
             lastModified: file.lastModified,
           });
         } catch (error) {
-          console.warn(`Scriptorium: skipped the color key from “${deviceDir.name}”`, error);
+          console.warn(`Scriptorium: skipped “${fileName}” from “${deviceDir.name}”`, error);
         }
       }
     }

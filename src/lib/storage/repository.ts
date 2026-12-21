@@ -7,11 +7,13 @@ import {
   type DocId,
   type Highlight,
   type LibraryDocument,
+  type LibraryLayout,
   type MarginNote,
   type ReadingState,
   type Tombstone,
 } from '../types';
 import { fingerprint, newerColorKey } from '../colorKey';
+import { EMPTY_LAYOUT, layoutFingerprint, newerLayout } from '../libraryLayout';
 import { nextStamp } from '../sync/clock';
 import { type FolderFileRecord, getDB } from './db';
 
@@ -255,6 +257,54 @@ export async function mergeSharedColorKey(incoming: ColorKey): Promise<ColorKey 
   const winner = newerColorKey(current, incoming)!;
   const changed = !current || fingerprint(winner) !== fingerprint(current);
   if (changed) await tx.store.put(winner, SHARED_COLOR_KEY);
+  await tx.done;
+  return changed ? winner : null;
+}
+
+// ----------------------------------------------------------- library layout
+
+const LIBRARY_LAYOUT = 'libraryLayout';
+
+const layoutListeners = new Set<() => void>();
+
+/** Notifies `listener` after the reader rearranges the library. Returns an unsubscribe. */
+export function onLibraryLayoutChange(listener: () => void): () => void {
+  layoutListeners.add(listener);
+  return () => layoutListeners.delete(listener);
+}
+
+export async function getLibraryLayout(): Promise<LibraryLayout | undefined> {
+  return getMeta<LibraryLayout>(LIBRARY_LAYOUT);
+}
+
+/**
+ * Applies the reader's edit to the stored layout in one transaction. `update` returns its argument
+ * to change nothing. Returns the layout now stored.
+ */
+export async function updateLibraryLayout(
+  update: (current: LibraryLayout) => LibraryLayout,
+): Promise<LibraryLayout> {
+  const tx = (await getDB()).transaction('meta', 'readwrite');
+  const current = ((await tx.store.get(LIBRARY_LAYOUT)) as LibraryLayout | undefined) ?? EMPTY_LAYOUT;
+  const edited = update(current);
+  if (edited === current) {
+    await tx.done;
+    return current;
+  }
+  const next = { ...edited, updatedAt: nextStamp(current.updatedAt) };
+  await tx.store.put(next, LIBRARY_LAYOUT);
+  await tx.done;
+  for (const listener of layoutListeners) listener();
+  return next;
+}
+
+/** Keeps whichever layout is newer. Returns the stored one if `incoming` replaced it. */
+export async function mergeLibraryLayout(incoming: LibraryLayout): Promise<LibraryLayout | null> {
+  const tx = (await getDB()).transaction('meta', 'readwrite');
+  const current = (await tx.store.get(LIBRARY_LAYOUT)) as LibraryLayout | undefined;
+  const winner = newerLayout(current, incoming);
+  const changed = !current || layoutFingerprint(winner) !== layoutFingerprint(current);
+  if (changed) await tx.store.put(winner, LIBRARY_LAYOUT);
   await tx.done;
   return changed ? winner : null;
 }

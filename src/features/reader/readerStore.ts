@@ -1,8 +1,15 @@
 import { create } from 'zustand';
 import { reportSaveError } from '@/app/reportSaveError';
+import { withTitle } from '@/lib/libraryLayout';
 import { loadOutline } from '@/lib/pdf/outline';
 import { destroyPdf, loadPdf, type PDFDocumentProxy } from '@/lib/pdf/pdfjs';
-import { getDocument, getReadingState, putReadingState, updateDocument } from '@/lib/storage/repository';
+import {
+  getDocument,
+  getLibraryLayout,
+  getReadingState,
+  putReadingState,
+  updateDocument,
+} from '@/lib/storage/repository';
 import { onBookDataMerged } from '@/lib/sync/apply';
 import { nextStamp } from '@/lib/sync/clock';
 import { currentDeviceId } from '@/lib/sync/device';
@@ -103,7 +110,12 @@ export const useReaderStore = create<ReaderState>()((set, get) => ({
     const token = ++openToken;
     set({ docId, status: 'loading', error: null });
     try {
-      const [doc, saved] = await Promise.all([getDocument(docId), getReadingState(docId)]);
+      const [stored, saved, layout] = await Promise.all([
+        getDocument(docId),
+        getReadingState(docId),
+        getLibraryLayout(),
+      ]);
+      const doc = stored && withTitle(stored, layout);
       if (!doc) throw new Error('This book is no longer in your library.');
       const bytes = await readBookBytes(doc);
       if (token !== openToken) return;

@@ -65,6 +65,7 @@ Textbooks/                         ← the folder you linked
       <device id>/
         <book id>.json             ← one device's view of one book's annotations
         color-key.json            ← that device's copy of the shared color key
+        library.json              ← that device's copy of the shelves and book order
 ```
 
 - **Book ids** are the SHA-256 hash of the PDF's bytes. Moving or renaming a PDF keeps its
@@ -95,6 +96,12 @@ Every device merges all device files for a book:
 The **color key** (what each note color means) is merged as a whole: the most recently edited
 key wins. The shared key has its own file per device; a book's own key travels in its book file.
 Both are included in backups. Versions of Scriptorium without color keys ignore them.
+
+**Shelves, book order and the names you give books** are merged the same way: each device has its own `library.json`, the whole
+arrangement is one record, and the most recently edited copy wins, so rearranging on two devices
+before they sync keeps only the later one. It is included in backups. Books are listed by id, so a
+shelf keeps the place of a book whose PDF a device doesn't have. How a screen shows the library (the
+sort, covers or list, and which shelves are folded closed) is not synced.
 
 Device clocks decide "most recent"; a device whose clock is far off can win or lose edits it
 shouldn't. Removing a book from the library on one device does not delete its notes from the

@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DB_NAME, resetDBForTests } from '../storage/db';
-import { getBookData, listNotes, putDocument, putNote } from '../storage/repository';
+import {
+  getBookData,
+  getLibraryLayout,
+  listNotes,
+  putDocument,
+  putNote,
+  updateLibraryLayout,
+} from '../storage/repository';
 import type { LibraryDocument, MarginNote } from '../types';
 import { onBookDataMerged } from './apply';
 import {
@@ -109,6 +116,17 @@ describe('library backups', () => {
     await wipe();
     await restoreBackupFile(blob);
     expect((await getBookData(A)).notes).toHaveLength(1);
+  });
+
+  it('carries shelves and book order', async () => {
+    const saved = await updateLibraryLayout((layout) => ({
+      ...layout,
+      shelves: [{ id: 's', name: 'Physics', books: ['a'] }],
+    }));
+    const backup = JSON.parse(JSON.stringify(await buildBackup()));
+    await wipe();
+    expect(await restoreBackup(parseBackup(backup))).toMatchObject({ layout: true });
+    expect(await getLibraryLayout()).toEqual(saved);
   });
 
   it('names files by date', () => {

@@ -81,6 +81,10 @@ Covers, progress, and your place saved as you read. Link a folder of PDFs, on yo
 OneDrive, Google Drive or Dropbox, and every computer that links it shares the same books, notes
 and progress.
 
+Group books onto shelves you name, and sort them by when you last opened them, by title, or in your
+own order. Drag books and shelves to move them (press and hold on a touch screen), or use their
+menus. Search by title, rename a book, and switch between covers and a compact list.
+
 ![The library: the book being read, with its chapter and progress, above a shelf of books with their covers.](docs/images/library.webp)
 
 ## Also

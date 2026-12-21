@@ -20,26 +20,26 @@ import { useSyncStore } from '@/features/sync/syncStore';
 import {
   deleteDocument,
   getBookData,
+  getLibraryLayout,
   getReadingState,
   listDocuments,
   resetBookProgress,
+  updateLibraryLayout,
 } from '@/lib/storage/repository';
-import { onBookDataMerged } from '@/lib/sync/apply';
+import { EMPTY_LAYOUT, renameBook, withTitle } from '@/lib/libraryLayout';
+import { onBookDataMerged, onLibraryLayoutMerged } from '@/lib/sync/apply';
 import { currentDeviceId } from '@/lib/sync/device';
-import type { LibraryDocument, ReadingState } from '@/lib/types';
+import type { DocId, LibraryDocument, LibraryLayout } from '@/lib/types';
 import { debounce } from '@/lib/util';
-import { BookCard, isMissingFromFolder } from './BookCard';
+import { isMissingFromFolder } from './BookCard';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FolderStatusChip } from './FolderStatusChip';
 import { importPdfFile } from './importPdf';
+import { type LibraryEntry, LibraryShelves } from './LibraryShelves';
 import { type AnnotationCounts, describeReset } from './libraryUtils';
 import { NowReading } from './NowReading';
+import { RenameBookDialog } from './RenameBookDialog';
 import './library.css';
-
-interface LibraryEntry {
-  doc: LibraryDocument;
-  reading?: ReadingState;
-}
 
 interface PendingReset {
   doc: LibraryDocument;
@@ -52,7 +52,9 @@ function isFileDrag(event: DragEvent): boolean {
 
 export function LibraryView() {
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
+  const [layout, setLayout] = useState<LibraryLayout>(EMPTY_LAYOUT);
   const [loadError, setLoadError] = useState(false);
+  const [renamingId, setRenamingId] = useState<DocId | null>(null);
   const [importing, setImporting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [removing, setRemoving] = useState<LibraryDocument | null>(null);
@@ -75,12 +77,13 @@ export function LibraryView() {
   const refresh = useCallback(async () => {
     const version = ++loadVersion.current;
     try {
-      const docs = await listDocuments();
+      const [docs, stored] = await Promise.all([listDocuments(), getLibraryLayout()]);
       const next = await Promise.all(
         docs.map(async (doc) => ({ doc, reading: await getReadingState(doc.id) })),
       );
       if (version === loadVersion.current) {
         setEntries(next);
+        setLayout(stored ?? EMPTY_LAYOUT);
         setLoadError(false);
       }
     } catch {
@@ -114,9 +117,9 @@ export function LibraryView() {
   // backup, show up without waiting for the next focus; bursts are coalesced.
   const scheduleRefresh = useMemo(() => debounce(() => void refresh(), 250), [refresh]);
   useEffect(() => {
-    const stop = onBookDataMerged(scheduleRefresh);
+    const stops = [onBookDataMerged(scheduleRefresh), onLibraryLayoutMerged(scheduleRefresh)];
     return () => {
-      stop();
+      for (const stop of stops) stop();
       scheduleRefresh.cancel();
     };
   }, [scheduleRefresh]);
@@ -151,11 +154,8 @@ export function LibraryView() {
         await refresh();
         if (added + duplicates > 0) requestPersistenceQuietly();
         if (singleResult) {
-          showToast(
-            singleResult.isNew
-              ? `Added “${singleResult.doc.title}”`
-              : `“${singleResult.doc.title}” is already in your library`,
-          );
+          const { title } = withTitle(singleResult.doc, await getLibraryLayout());
+          showToast(singleResult.isNew ? `Added “${title}”` : `“${title}” is already in your library`);
           navigate({ name: 'reader', docId: singleResult.doc.id });
         } else if (files.length > 1 && added > 0) {
           showToast(`Added ${added} ${added === 1 ? 'book' : 'books'}`);
@@ -264,6 +264,17 @@ export function LibraryView() {
       setResetBusy(false);
     }
   };
+  // Shown at once, then saved; a refresh already on its way would bring back the old arrangement.
+  const editLayout = (update: (current: LibraryLayout) => LibraryLayout) => {
+    loadVersion.current++;
+    setLayout(update);
+    // Reload either way: the refresh set aside above may also have carried new books or a merge.
+    void updateLibraryLayout(update)
+      .catch(() => {
+        showToast('Couldn’t save that change to your library. Please try again.', { tone: 'error' });
+      })
+      .then(refresh);
+  };
   const openPicker = () => fileInput.current?.click();
   const openBook = (doc: LibraryDocument) => {
     if (isMissingFromFolder(doc)) {
@@ -280,7 +291,17 @@ export function LibraryView() {
     setLinkingFolder(false);
     if (message) showToast(message, { tone: 'error' });
   };
-  const recent = entries?.find((entry) => entry.doc.lastOpenedAt > 0 && !isMissingFromFolder(entry.doc));
+  // Books go by the reader's names for them everywhere on this screen.
+  const shown = useMemo(
+    () => entries?.map((entry) => ({ ...entry, doc: withTitle(entry.doc, layout) })),
+    [entries, layout],
+  );
+  const renaming = entries?.find((entry) => entry.doc.id === renamingId)?.doc;
+  const closeRename = () => {
+    setRenamingId(null);
+    requestAnimationFrame(() => dialogOpener.current?.focus());
+  };
+  const recent = shown?.find((entry) => entry.doc.lastOpenedAt > 0 && !isMissingFromFolder(entry.doc));
   const folderLinked = folder !== null;
 
   return (
@@ -396,7 +417,7 @@ export function LibraryView() {
           </div>
         </section>
       )}
-      {entries && entries.length > 0 && (
+      {shown && shown.length > 0 && (
         <>
           {recent && (
             <section aria-labelledby="continue-heading" className="library__continue">
@@ -406,29 +427,21 @@ export function LibraryView() {
               <NowReading doc={recent.doc} reading={recent.reading} onContinue={() => openBook(recent.doc)} />
             </section>
           )}
-          <section aria-labelledby="books-heading" className="library__books">
-            <div className="library__section-heading">
-              <h2 id="books-heading">Your books</h2>
-              <span>
-                {entries.length} {entries.length === 1 ? 'book' : 'books'}
-              </span>
-            </div>
-            <div className="library__grid">
-              {entries.map(({ doc, reading }) => (
-                <BookCard
-                  key={doc.id}
-                  doc={doc}
-                  reading={reading}
-                  onOpen={() => openBook(doc)}
-                  onReset={(opener) => void askReset(doc, opener)}
-                  onRemove={(opener) => {
-                    dialogOpener.current = opener;
-                    setRemoving(doc);
-                  }}
-                />
-              ))}
-            </div>
-          </section>
+          <LibraryShelves
+            entries={shown}
+            layout={layout}
+            onEdit={editLayout}
+            onOpen={openBook}
+            onRename={(doc, opener) => {
+              dialogOpener.current = opener;
+              setRenamingId(doc.id);
+            }}
+            onReset={(doc, opener) => void askReset(doc, opener)}
+            onRemove={(doc, opener) => {
+              dialogOpener.current = opener;
+              setRemoving(doc);
+            }}
+          />
         </>
       )}
       {dragging && (
@@ -439,6 +452,17 @@ export function LibraryView() {
             <span>They’ll stay on this device.</span>
           </div>
         </div>
+      )}
+      {renaming && (
+        <RenameBookDialog
+          title={withTitle(renaming, layout).title}
+          originalTitle={renaming.title}
+          onCancel={closeRename}
+          onSave={(name) => {
+            editLayout((current) => renameBook(current, renaming.id, name, renaming.title));
+            closeRename();
+          }}
+        />
       )}
       {removing && (
         <ConfirmDialog
