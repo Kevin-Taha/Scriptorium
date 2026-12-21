@@ -36,9 +36,7 @@ function sharedFile<T>(
     name,
     load: async (device) => {
       const value = await record.get();
-      return value
-        ? { text: record.serialize(device, value), fingerprint: record.fingerprint(value) }
-        : null;
+      return value ? { text: record.serialize(device, value), fingerprint: record.fingerprint(value) } : null;
     },
     fingerprintOf: (text) => {
       const value = record.parse(text);
