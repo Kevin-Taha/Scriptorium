@@ -66,6 +66,78 @@ test('drag books into order and onto a shelf, and keep it after a reload', async
   await expect(shelf.locator('.book-card__title')).toHaveText(['Algebra']);
 });
 
+test('the whole width of a shelf catches a book', async ({ page }) => {
+  await threeBooks(page);
+  await page.getByRole('button', { name: 'New shelf' }).click();
+  await page.getByRole('textbox', { name: 'Shelf name' }).fill('Science');
+  await page.keyboard.press('Enter');
+  const shelf = page.locator('.shelf').filter({ has: page.getByRole('button', { name: 'Science' }) });
+  await card(page, 'Algebra').getByRole('button', { name: 'More options for Algebra' }).click();
+  await page.getByRole('button', { name: 'Science', exact: true }).last().click();
+  await expect(shelf.locator('.book-card__title')).toHaveText(['Algebra']);
+
+  // Far to the right of the only book on the shelf.
+  const box = (await shelf.boundingBox())!;
+  const row = await center(page, 'Algebra');
+  const start = await center(page, 'Botany');
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 8, row.y, { steps: 8 });
+  await expect(shelf).toHaveClass(/is-drop-target/);
+  await page.mouse.up();
+  await expect(shelf.locator('.book-card__title')).toHaveText(['Algebra', 'Botany']);
+});
+
+test('drag shelves into order, and rows in the list view', async ({ page }) => {
+  await threeBooks(page);
+  for (const name of ['First', 'Second']) {
+    await page.getByRole('button', { name: 'New shelf' }).click();
+    await page.getByRole('textbox', { name: 'Shelf name' }).fill(name);
+    await page.keyboard.press('Enter');
+  }
+  const headings = page.locator('.shelf__toggle');
+  await expect(headings).toHaveText(['First', 'Second']);
+  const from = (await page.getByRole('button', { name: 'Second', exact: true }).boundingBox())!;
+  const to = (await page.getByRole('button', { name: 'First', exact: true }).boundingBox())!;
+  await page.mouse.move(from.x + 10, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 10, to.y, { steps: 8 });
+  await page.mouse.up();
+  await expect(headings).toHaveText(['Second', 'First']);
+  // Dragging a heading doesn't also fold its shelf.
+  await expect(page.getByRole('button', { name: 'Second', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  // Measure only after scrolling: both rows have to be where the pointer will go.
+  await card(page, 'Botany').scrollIntoViewIfNeeded();
+  const row = (await card(page, TITLE).boundingBox())!;
+  const start = await center(page, 'Botany');
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(row.x + row.width / 2, row.y + 4, { steps: 8 });
+  await page.mouse.up();
+  await expect(titles(page)).toHaveText(['Botany', TITLE, 'Algebra']);
+
+  await page.reload();
+  await expect(headings).toHaveText(['Second', 'First']);
+  await expect(titles(page)).toHaveText(['Botany', TITLE, 'Algebra']);
+  await expect(page.locator('.library__grid--list')).toBeVisible();
+});
+
+test('a new name shows in the reader too', async ({ page }) => {
+  await importFixture(page);
+  await backToLibrary(page);
+  await page.getByRole('button', { name: `More options for ${TITLE}` }).click();
+  await page.getByRole('button', { name: 'Rename…' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('Mechanics');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /^Open Mechanics,/ }).click();
+  await expect(page.locator('.reader__title')).toHaveText('Mechanics');
+});
+
 test('Escape abandons a drag', async ({ page }) => {
   await threeBooks(page);
   const start = await center(page, 'Botany');

@@ -387,6 +387,50 @@ describe('arranging books', () => {
     expect(screen.getByRole('button', { name: 'Physics' }).getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('renames a book, and can go back to the original title', async () => {
+    render(<LibraryView />);
+    await screen.findByRole('heading', { name: 'Your books' });
+    menu('Book 2');
+    press('Rename…');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), { target: { value: 'Optics' } });
+    press('Save');
+    expect(titles()).toEqual(['Book 1', 'Optics', 'Book 3']);
+    await waitFor(async () => expect((await getLibraryLayout())?.titles?.[doc(2).id]).toBe('Optics'));
+    expect((await getDocument(doc(2).id))?.title).toBe('Book 2');
+
+    menu('Optics');
+    press('Rename…');
+    press('Use original title');
+    expect(titles()).toEqual(['Book 1', 'Book 2', 'Book 3']);
+  });
+
+  it('finds books by the words in their titles', async () => {
+    render(<LibraryView />);
+    await addShelf('Physics');
+    moveToPhysics('Book 2');
+    const box = screen.getByRole('searchbox', { name: 'Search your books' });
+
+    fireEvent.change(box, { target: { value: '3 book' } });
+    expect(titles()).toEqual(['Book 3']);
+    expect(screen.queryByRole('button', { name: 'Physics' })).toBeNull();
+
+    fireEvent.change(box, { target: { value: 'zoology' } });
+    expect(screen.getByText('No books match “zoology”.')).toBeTruthy();
+
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(titles()).toEqual(['Book 2', 'Book 1', 'Book 3']);
+  });
+
+  it('remembers the list view', async () => {
+    render(<LibraryView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'List' }));
+    cleanup();
+    render(<LibraryView />);
+    const list = await screen.findByRole('button', { name: 'List' });
+    expect(list.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.library__grid--list')).not.toBeNull();
+  });
+
   it('asks before deleting a shelf with books, and keeps the books', async () => {
     render(<LibraryView />);
     await addShelf('Physics');

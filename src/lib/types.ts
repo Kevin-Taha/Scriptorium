@@ -133,8 +133,9 @@ export interface LibraryLayout {
   shelves: Shelf[];
   /** The order of books that aren't on a shelf. */
   unshelved: DocId[];
-  sort: LibrarySort;
-  /** Set once the reader has an order of their own, which "My order" then returns to. */
+  /** Names the reader gave books, shown instead of the title found in the PDF. */
+  titles?: Record<DocId, string>;
+  /** Set once the reader has put books in an order of their own. */
   arranged?: boolean;
   updatedAt: number;
 }

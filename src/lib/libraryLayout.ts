@@ -7,8 +7,9 @@ import type { DocId, LibraryDocument, LibraryLayout, LibrarySort, Shelf } from '
  */
 
 export const SHELF_NAME_MAX = 48;
+export const BOOK_TITLE_MAX = 200;
 
-export const EMPTY_LAYOUT: LibraryLayout = { shelves: [], unshelved: [], sort: 'recent', updatedAt: 0 };
+export const EMPTY_LAYOUT: LibraryLayout = { shelves: [], unshelved: [], updatedAt: 0 };
 
 /** One group of books as shown: a shelf, or (with a null id) the books not on any shelf. */
 export interface LibrarySection {
@@ -18,7 +19,8 @@ export interface LibrarySection {
 }
 
 const byTitle = (a: LibraryDocument, b: LibraryDocument) =>
-  a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id);
+  a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }) ||
+  a.id.localeCompare(b.id);
 
 const byRecent = (a: LibraryDocument, b: LibraryDocument) =>
   b.lastOpenedAt - a.lastOpenedAt || b.addedAt - a.addedAt;
@@ -32,14 +34,21 @@ function inOwnOrder(books: LibraryDocument[], order: readonly DocId[]): LibraryD
   });
 }
 
-/** Groups and sorts `docs` as the library shows them: every shelf in order, then everything else. */
-export function arrangeLibrary(layout: LibraryLayout, docs: readonly LibraryDocument[]): LibrarySection[] {
+/**
+ * Groups and sorts `docs` as the library shows them: every shelf in order, then everything else.
+ * Until the reader has an order of their own, "My order" is the recently opened one.
+ */
+export function arrangeLibrary(
+  layout: LibraryLayout,
+  docs: readonly LibraryDocument[],
+  sort: LibrarySort,
+): LibrarySection[] {
   const byId = new Map(docs.map((doc) => [doc.id, doc]));
   const placed = new Set<DocId>();
-  const sorted = (books: LibraryDocument[], order: readonly DocId[]) =>
-    layout.sort === 'custom'
-      ? inOwnOrder(books, order)
-      : [...books].sort(layout.sort === 'title' ? byTitle : byRecent);
+  const sorted = (books: LibraryDocument[], order: readonly DocId[]) => {
+    if (sort === 'title') return [...books].sort(byTitle);
+    return sort === 'custom' && layout.arranged ? inOwnOrder(books, order) : [...books].sort(byRecent);
+  };
   const sections: LibrarySection[] = layout.shelves.map((shelf) => {
     const books: LibraryDocument[] = [];
     for (const id of shelf.books) {
@@ -56,33 +65,30 @@ export function arrangeLibrary(layout: LibraryLayout, docs: readonly LibraryDocu
 }
 
 /**
- * Switches to the reader's own order, starting from what is on screen so nothing jumps.
+ * Writes down the order on screen, ready for a book to be placed in it, so nothing jumps. The
+ * first time, that is every shelf's. After that only `shelfId`'s changes (null: the books on no
+ * shelf), so placing one book in a sorted library doesn't replace the order made elsewhere.
  * Ids of books that aren't here keep their place after the ones that are.
  */
-export function keepShownOrder(layout: LibraryLayout, docs: readonly LibraryDocument[]): LibraryLayout {
-  const sections = arrangeLibrary(layout, docs);
+export function keepShownOrder(
+  layout: LibraryLayout,
+  docs: readonly LibraryDocument[],
+  sort: LibrarySort,
+  shelfId: string | null,
+): LibraryLayout {
+  const sections = arrangeLibrary(layout, docs, sort);
   const here = new Set(docs.map((doc) => doc.id));
-  const merged = (shown: LibrarySection, stored: readonly DocId[]) => [
-    ...shown.books.map((book) => book.id),
-    ...stored.filter((id) => !here.has(id)),
-  ];
+  const merged = (id: string | null, stored: DocId[]) => {
+    if (layout.arranged && id !== shelfId) return stored;
+    const shown = sections.find((section) => section.shelfId === id)?.books ?? [];
+    return [...shown.map((book) => book.id), ...stored.filter((book) => !here.has(book))];
+  };
   return {
     ...layout,
-    sort: 'custom',
     arranged: true,
-    shelves: layout.shelves.map((shelf, i) => ({ ...shelf, books: merged(sections[i], shelf.books) })),
-    unshelved: merged(sections[sections.length - 1], layout.unshelved),
+    shelves: layout.shelves.map((shelf) => ({ ...shelf, books: merged(shelf.id, shelf.books) })),
+    unshelved: merged(null, layout.unshelved),
   };
-}
-
-/** Changes how books are sorted. The first time, "My order" starts from what is on screen. */
-export function sortLibrary(
-  layout: LibraryLayout,
-  sort: LibrarySort,
-  docs: readonly LibraryDocument[],
-): LibraryLayout {
-  if (sort === layout.sort) return layout;
-  return sort === 'custom' && !layout.arranged ? keepShownOrder(layout, docs) : { ...layout, sort };
 }
 
 export function shelfOf(layout: LibraryLayout, id: DocId): string | null {
@@ -149,6 +155,36 @@ export function moveShelf(layout: LibraryLayout, id: string, by: -1 | 1): Librar
   return { ...layout, shelves };
 }
 
+/** Moves a shelf to just before `beforeId`, or to the end. */
+export function moveShelfTo(layout: LibraryLayout, id: string, beforeId: string | null): LibraryLayout {
+  const shelf = layout.shelves.find((s) => s.id === id);
+  if (!shelf || beforeId === id) return layout;
+  const shelves = layout.shelves.filter((s) => s.id !== id);
+  const at = beforeId === null ? -1 : shelves.findIndex((s) => s.id === beforeId);
+  shelves.splice(at < 0 ? shelves.length : at, 0, shelf);
+  return shelves.every((s, i) => s === layout.shelves[i]) ? layout : { ...layout, shelves };
+}
+
+/** The book as the library shows it: under the reader's name for it, if they gave one. */
+export function withTitle(doc: LibraryDocument, layout: LibraryLayout | undefined): LibraryDocument {
+  const title = layout?.titles?.[doc.id];
+  return title ? { ...doc, title } : doc;
+}
+
+/** Names a book. A blank name, or the book's own title, goes back to that title. */
+export function renameBook(
+  layout: LibraryLayout,
+  id: DocId,
+  name: string,
+  originalTitle: string,
+): LibraryLayout {
+  const clean = name.trim().slice(0, BOOK_TITLE_MAX);
+  const { [id]: previous, ...others } = layout.titles ?? {};
+  const next = clean && clean !== originalTitle ? clean : undefined;
+  if (next === previous) return layout;
+  return { ...layout, titles: next ? { ...others, [id]: next } : others };
+}
+
 // ------------------------------------------------------------ sync and backups
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -156,8 +192,6 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 
 const bookIds = (v: unknown): DocId[] =>
   Array.isArray(v) ? [...new Set(v.filter((id): id is string => typeof id === 'string' && id !== ''))] : [];
-
-const isSort = (v: unknown): v is LibrarySort => v === 'recent' || v === 'title' || v === 'custom';
 
 /** Defensive parse of a layout from another device or a backup. */
 export function parseLibraryLayout(value: unknown): LibraryLayout | undefined {
@@ -170,10 +204,15 @@ export function parseLibraryLayout(value: unknown): LibraryLayout | undefined {
     if (!entry.id || !name || shelves.some((s) => s.id === entry.id)) continue;
     shelves.push({ id: entry.id, name, books: bookIds(entry.books) });
   }
+  const titles: Record<DocId, string> = {};
+  for (const [id, title] of Object.entries(isObject(value.titles) ? value.titles : {})) {
+    const clean = typeof title === 'string' ? title.trim().slice(0, BOOK_TITLE_MAX) : '';
+    if (id && clean) titles[id] = clean;
+  }
   return {
     shelves,
+    ...(Object.keys(titles).length > 0 && { titles }),
     unshelved: bookIds(value.unshelved),
-    sort: isSort(value.sort) ? value.sort : 'recent',
     ...(value.arranged === true && { arranged: true }),
     updatedAt: value.updatedAt,
   };
@@ -183,10 +222,10 @@ export function parseLibraryLayout(value: unknown): LibraryLayout | undefined {
 export function layoutFingerprint(layout: LibraryLayout): string {
   return JSON.stringify([
     layout.updatedAt,
-    layout.sort,
     layout.arranged === true,
     layout.shelves.map((shelf) => [shelf.id, shelf.name, shelf.books]),
     layout.unshelved,
+    Object.entries(layout.titles ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)),
   ]);
 }
 

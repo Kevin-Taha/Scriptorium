@@ -829,7 +829,6 @@ describe('shelves and book order', () => {
     const theirs = {
       shelves: [{ id: 't', name: 'Theirs', books: [] }],
       unshelved: [],
-      sort: 'title' as const,
       updatedAt: Date.now() + 60_000,
     };
     await writeFile(root, await layoutPath(LAPTOP.id), serializeLayoutFile(LAPTOP, theirs));

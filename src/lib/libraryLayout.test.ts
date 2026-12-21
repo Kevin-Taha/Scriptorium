@@ -6,12 +6,14 @@ import {
   keepShownOrder,
   moveBook,
   moveShelf,
+  moveShelfTo,
   newerLayout,
   parseLibraryLayout,
   removeShelf,
-  sortLibrary,
+  renameBook,
+  withTitle,
 } from './libraryLayout';
-import type { LibraryDocument, LibraryLayout } from './types';
+import type { LibraryDocument, LibraryLayout, LibrarySort } from './types';
 
 const doc = (id: string, lastOpenedAt: number, addedAt = 0): LibraryDocument => ({
   id,
@@ -24,28 +26,34 @@ const doc = (id: string, lastOpenedAt: number, addedAt = 0): LibraryDocument => 
 });
 
 const docs = [doc('b', 30), doc('c', 20), doc('a', 10)];
-const shown = (layout: LibraryLayout, books = docs) =>
-  arrangeLibrary(layout, books).map((section) => section.books.map((book) => book.id));
+const shown = (layout: LibraryLayout, sort: LibrarySort = 'custom', books = docs) =>
+  arrangeLibrary(layout, books, sort).map((section) => section.books.map((book) => book.id));
 
 describe('arranging the library', () => {
   it('sorts by recent, by title, or in the reader’s order', () => {
+    const own: LibraryLayout = { ...EMPTY_LAYOUT, arranged: true, unshelved: ['c', 'a', 'b'] };
+    expect(shown(own, 'recent')).toEqual([['b', 'c', 'a']]);
+    expect(shown(own, 'title')).toEqual([['a', 'b', 'c']]);
+    expect(shown(own)).toEqual([['c', 'a', 'b']]);
+    // With no order of their own yet, "My order" is the recent one.
     expect(shown(EMPTY_LAYOUT)).toEqual([['b', 'c', 'a']]);
-    expect(shown({ ...EMPTY_LAYOUT, sort: 'title' })).toEqual([['a', 'b', 'c']]);
-    expect(shown({ ...EMPTY_LAYOUT, sort: 'custom', unshelved: ['c', 'a', 'b'] })).toEqual([['c', 'a', 'b']]);
   });
 
   it('shows newly added books first in the reader’s order', () => {
-    const layout: LibraryLayout = { ...EMPTY_LAYOUT, sort: 'custom', unshelved: ['c', 'a'] };
-    expect(shown(layout, [...docs, doc('new', 0, 5)])).toEqual([['new', 'b', 'c', 'a']]);
+    const layout: LibraryLayout = { ...EMPTY_LAYOUT, arranged: true, unshelved: ['c', 'a'] };
+    expect(shown(layout, 'custom', [...docs, doc('new', 0, 5)])).toEqual([['new', 'b', 'c', 'a']]);
   });
 
-  it('starts "My order" from what is on screen, then returns to the reader’s own', () => {
-    const shelved = moveBook(addShelf(EMPTY_LAYOUT, 's', 'Physics'), 'a', 's');
-    const custom = sortLibrary(shelved, 'custom', docs);
-    expect(shown(custom)).toEqual([['a'], ['b', 'c']]);
-    const reordered = moveBook(custom, 'c', null, 'b');
-    const back = sortLibrary(sortLibrary(reordered, 'title', docs), 'custom', docs);
-    expect(shown(back)).toEqual([['a'], ['c', 'b']]);
+  it('writes down only the shelf being changed once the reader has an order', () => {
+    const layout: LibraryLayout = {
+      ...EMPTY_LAYOUT,
+      arranged: true,
+      shelves: [{ id: 's', name: 'Physics', books: ['c', 'a'] }],
+      unshelved: ['b'],
+    };
+    const next = keepShownOrder(layout, docs, 'title', null);
+    expect(next.shelves[0].books).toEqual(['c', 'a']);
+    expect(keepShownOrder(layout, docs, 'title', 's').shelves[0].books).toEqual(['a', 'c']);
   });
 
   it('keeps books this device doesn’t have', () => {
@@ -54,7 +62,7 @@ describe('arranging the library', () => {
       shelves: [{ id: 's', name: 'Physics', books: ['elsewhere', 'a'] }],
       unshelved: ['far-away'],
     };
-    const next = moveBook(keepShownOrder(layout, docs), 'b', 's', 'a');
+    const next = moveBook(keepShownOrder(layout, docs, 'recent', 's'), 'b', 's', 'a');
     expect(next.shelves[0].books).toEqual(['b', 'a', 'elsewhere']);
     expect(next.unshelved).toEqual(['c', 'far-away']);
   });
@@ -64,7 +72,7 @@ describe('arranging the library', () => {
     expect(layout.shelves[0].name).toBe('Physics');
     const next = removeShelf(layout, 's');
     expect(next.shelves).toEqual([]);
-    expect(shown(next)).toEqual([['b', 'c', 'a']]);
+    expect(shown(next, 'recent')).toEqual([['b', 'c', 'a']]);
   });
 
   it('ignores moves to a shelf that no longer exists, and blank shelf names', () => {
@@ -79,19 +87,36 @@ describe('arranging the library', () => {
   });
 });
 
+describe('renaming books and moving shelves', () => {
+  it('names a book, and goes back to its own title when cleared', () => {
+    const named = renameBook(EMPTY_LAYOUT, 'a', '  Mechanics  ', 'Book a');
+    expect(withTitle(docs[2], named).title).toBe('Mechanics');
+    expect(parseLibraryLayout({ ...named, updatedAt: 1 })?.titles).toEqual({ a: 'Mechanics' });
+    expect(withTitle(docs[2], renameBook(named, 'a', '', 'Book a')).title).toBe('Book a');
+    expect(renameBook(EMPTY_LAYOUT, 'a', 'Book a', 'Book a')).toBe(EMPTY_LAYOUT);
+  });
+
+  it('puts a shelf before another, or last', () => {
+    const layout = ['1', '2', '3'].reduce((l, id) => addShelf(l, id, id), EMPTY_LAYOUT);
+    const order = (l: LibraryLayout) => l.shelves.map((s) => s.id);
+    expect(order(moveShelfTo(layout, '3', '1'))).toEqual(['3', '1', '2']);
+    expect(order(moveShelfTo(layout, '1', null))).toEqual(['2', '3', '1']);
+    expect(moveShelfTo(layout, '1', '2')).toBe(layout);
+  });
+});
+
 describe('layouts from elsewhere', () => {
   it('drops what it can’t trust', () => {
     expect(parseLibraryLayout({ shelves: [] })).toBeUndefined();
     expect(
       parseLibraryLayout({
         updatedAt: 1,
-        sort: 'colour',
+        sort: 'title',
         unshelved: ['a', 'a', 7],
         shelves: [{ id: 's', name: 'Physics', books: null }, { name: 'No id' }],
       }),
     ).toEqual({
       updatedAt: 1,
-      sort: 'recent',
       unshelved: ['a'],
       shelves: [{ id: 's', name: 'Physics', books: [] }],
     });
@@ -102,7 +127,7 @@ describe('layouts from elsewhere', () => {
     const newer = { ...EMPTY_LAYOUT, updatedAt: 2 };
     expect(newerLayout(older, newer)).toBe(newer);
     expect(newerLayout(newer, older)).toBe(newer);
-    const other: LibraryLayout = { ...newer, sort: 'title' };
+    const other: LibraryLayout = { ...newer, arranged: true };
     expect(newerLayout(newer, other)).toEqual(newerLayout(other, newer));
   });
 });

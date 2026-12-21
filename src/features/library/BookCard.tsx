@@ -44,6 +44,7 @@ export function BookCard({
   onOpen,
   onReset,
   onRemove,
+  onRename,
   arrange,
   dragging = false,
   dropMark,
@@ -54,6 +55,7 @@ export function BookCard({
   onOpen(): void;
   onReset(opener: HTMLButtonElement | null): void;
   onRemove(opener: HTMLButtonElement | null): void;
+  onRename?(opener: HTMLButtonElement | null): void;
   arrange?: BookArrangement;
   /** This book is the one being dragged. */
   dragging?: boolean;
@@ -172,6 +174,17 @@ export function BookCard({
                   New shelf…
                 </button>
               </div>
+            )}
+            {onRename && (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onRename(opener());
+                }}
+              >
+                Rename…
+              </button>
             )}
             <button
               type="button"

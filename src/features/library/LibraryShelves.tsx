@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import { ChevronDown, FolderPlus } from 'lucide-react';
 import {
   addShelf,
   arrangeLibrary,
@@ -7,40 +6,33 @@ import {
   type LibrarySection,
   moveBook,
   moveShelf,
+  moveShelfTo,
   removeShelf,
   renameShelf,
   shelfOf,
-  sortLibrary,
 } from '@/lib/libraryLayout';
 import type { DocId, LibraryDocument, LibraryLayout, LibrarySort, ReadingState } from '@/lib/types';
 import { createId } from '@/lib/util';
 import { BookCard, BookCover } from './BookCard';
 import { ConfirmDialog } from './ConfirmDialog';
-import { OverflowMenu } from './OverflowMenu';
+import { LibraryToolbar } from './LibraryToolbar';
+import { ShelfHeader } from './ShelfHeader';
 import { ShelfNameForm } from './ShelfNameForm';
-import { type DropTarget, useBookDrag } from './useBookDrag';
+import { bookTargetAt, shelfTargetAt, useDrag } from './useDrag';
+import { loadCollapsed, loadSort, loadView, saveCollapsed, saveSort, saveView } from './viewPrefs';
 
 export interface LibraryEntry {
   doc: LibraryDocument;
   reading?: ReadingState;
 }
 
-const SORT_LABELS: Record<LibrarySort, string> = {
-  recent: 'Recently opened',
-  title: 'Title',
-  custom: 'My order',
-};
-
-const COLLAPSED_KEY = 'scriptorium.collapsedShelves';
-
-/** Which shelves are folded away is a matter for this screen, so it isn't synced. */
-function loadCollapsed(): Set<string> {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]');
-    return new Set(Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : []);
-  } catch {
-    return new Set();
-  }
+/** Every word of the search has to appear in the book's title or file name. */
+function matches(doc: LibraryDocument, query: string): boolean {
+  const text = `${doc.title} ${doc.fileName}`.toLocaleLowerCase();
+  return query
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
 }
 
 /** The books: sorted, grouped onto the reader's shelves, and movable. */
@@ -49,6 +41,7 @@ export function LibraryShelves({
   layout,
   onEdit,
   onOpen,
+  onRename,
   onReset,
   onRemove,
 }: {
@@ -57,35 +50,53 @@ export function LibraryShelves({
   /** `update` must be pure: it is applied to the screen and again to the stored layout. */
   onEdit(update: (layout: LibraryLayout) => LibraryLayout): void;
   onOpen(doc: LibraryDocument): void;
+  onRename(doc: LibraryDocument, opener: HTMLButtonElement | null): void;
   onReset(doc: LibraryDocument, opener: HTMLButtonElement | null): void;
   onRemove(doc: LibraryDocument, opener: HTMLButtonElement | null): void;
 }) {
   const docs = useMemo(() => entries.map((entry) => entry.doc), [entries]);
   const readings = useMemo(() => new Map(entries.map((e) => [e.doc.id, e.reading])), [entries]);
-  const sections = useMemo(() => arrangeLibrary(layout, docs), [layout, docs]);
+  const [chosenSort, setChosenSort] = useState(loadSort);
+  // A screen that never chose follows the reader's own order once there is one.
+  const sort = chosenSort ?? (layout.arranged ? 'custom' : 'recent');
+  const sections = useMemo(() => arrangeLibrary(layout, docs, sort), [layout, docs, sort]);
   const shelved = layout.shelves.length > 0;
   /** Set while naming a new shelf; `book` goes onto it. */
   const [naming, setNaming] = useState<{ book?: DocId } | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<LibrarySection | null>(null);
   const [collapsed, setCollapsed] = useState(loadCollapsed);
   const [announcement, setAnnouncement] = useState('');
   const newShelfButton = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLElement>(null);
+  const [view, setView] = useState(loadView);
+  const [search, setSearch] = useState('');
+  const query = search.trim();
+  const searching = query !== '';
+  const found = searching ? docs.filter((doc) => matches(doc, query)).length : docs.length;
 
-  const focusLater = (selector: string) =>
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(selector)?.focus());
-  const focusBook = (id: DocId) => focusLater(`[data-book-id="${id}"] .overflow-menu__button`);
+  const chooseSort = (next: LibrarySort) => {
+    setChosenSort(next);
+    saveSort(next);
+  };
+
+  /** Focuses the first of `selectors` that is on screen once React has drawn it. */
+  const focusLater = (...selectors: string[]) =>
+    requestAnimationFrame(() => {
+      for (const selector of selectors) {
+        const element = root.current?.querySelector<HTMLElement>(selector);
+        if (element) return element.focus();
+      }
+    });
+  const shelfToggle = (id: string) => `[data-shelf="${id}"] .shelf__toggle`;
+  /** On a folded shelf the book isn't drawn, so its shelf takes the focus. */
+  const focusBook = (id: DocId, shelfId: string | null = null) =>
+    focusLater(`[data-book-id="${id}"] .overflow-menu__button`, shelfToggle(shelfId ?? ''));
 
   const toggle = (id: string) => {
     const next = new Set(collapsed);
     if (!next.delete(id)) next.add(id);
     setCollapsed(next);
-    try {
-      localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]));
-    } catch {
-      // Private browsing or full storage: the shelf still folds for this visit.
-    }
+    saveCollapsed(next);
   };
 
   /**
@@ -99,22 +110,36 @@ export function LibraryShelves({
       const books = here.books.map((book) => book.id);
       if (beforeId === id || beforeId === (books[books.indexOf(id) + 1] ?? null)) return;
     }
-    const positional = layout.sort === 'custom' || sameShelf;
+    const positional = sort === 'custom' || sameShelf;
     onEdit((current) => {
-      const base = positional ? keepShownOrder(current, docs) : current;
+      const base = positional ? keepShownOrder(current, docs, sort, shelfId) : current;
       return moveBook(base, id, shelfId, positional ? beforeId : null);
     });
+    if (positional) chooseSort('custom');
     const title = docs.find((doc) => doc.id === id)?.title ?? 'Book';
-    const name = sections.find((s) => s.shelfId === shelfId)?.name ?? '';
-    if (sameShelf) setAnnouncement(`Moved “${title}”`);
-    else setAnnouncement(shelfId ? `Moved “${title}” to ${name}` : `Took “${title}” off its shelf`);
+    const target = sections.find((s) => s.shelfId === shelfId);
+    const name = target?.name ?? '';
+    if (sameShelf) {
+      // The position makes each move a new message, so it is read out every time.
+      const others = here.books.filter((book) => book.id !== id);
+      const at = others.findIndex((book) => book.id === beforeId);
+      const position = (at < 0 ? others.length : at) + 1;
+      setAnnouncement(`Moved “${title}” to position ${position} of ${here.books.length}`);
+    } else setAnnouncement(shelfId ? `Moved “${title}” to ${name}` : `Took “${title}” off its shelf`);
   };
 
-  const drag = useBookDrag((id, target: DropTarget) => {
-    const sorted = layout.sort !== 'custom' && shelfOf(layout, id) !== target.shelfId;
-    move(id, target.shelfId, sorted ? null : target.beforeId);
+  const drag = useDrag(bookTargetAt, (id, target) => {
+    const sameShelf = shelfOf(layout, id) === target.shelfId;
+    // Letting go over its own shelf's heading puts a book back rather than sending it to the end.
+    if (sameShelf && !target.mark) return;
+    move(id, target.shelfId, sameShelf || sort === 'custom' ? target.beforeId : null);
   });
   const draggedDoc = docs.find((doc) => doc.id === drag.dragged);
+
+  const shelfDrag = useDrag(shelfTargetAt, (id, target) => {
+    onEdit((current) => moveShelfTo(current, id, target.beforeId));
+  });
+  const draggedShelf = layout.shelves.find((shelf) => shelf.id === shelfDrag.dragged);
 
   const createShelf = (name: string) => {
     const id = createId();
@@ -126,15 +151,16 @@ export function LibraryShelves({
     setNaming(null);
     setAnnouncement(`Added the shelf ${name.trim()}`);
     if (book) focusBook(book);
-    else focusLater(`[data-shelf="${id}"] .shelf__toggle`);
+    else focusLater(shelfToggle(id));
   };
 
   const renderGrid = (section: LibrarySection) => (
-    <div className="library__grid">
+    <div className={`library__grid ${view === 'list' ? 'library__grid--list' : ''}`}>
       {section.books.map((doc, index) => {
+        if (searching && !matches(doc, query)) return null;
         // In a sorted library the mark only makes sense where the book can be placed exactly.
         const placeable =
-          layout.sort === 'custom' || (drag.dragged && shelfOf(layout, drag.dragged) === section.shelfId);
+          sort === 'custom' || (drag.dragged && shelfOf(layout, drag.dragged) === section.shelfId);
         const mark = placeable && drag.target?.mark?.id === doc.id ? drag.target.mark.side : undefined;
         return (
           <BookCard
@@ -143,8 +169,10 @@ export function LibraryShelves({
             reading={readings.get(doc.id)}
             dragging={drag.dragged === doc.id}
             dropMark={mark}
-            onDragStart={(event) => drag.start(doc.id, event)}
+            // Search results leave books out, so there is no telling where a drop would land.
+            onDragStart={searching ? undefined : (event) => drag.start(doc.id, event)}
             onOpen={() => onOpen(doc)}
+            onRename={(opener) => onRename(doc, opener)}
             onReset={(opener) => onReset(doc, opener)}
             onRemove={(opener) => onRemove(doc, opener)}
             arrange={{
@@ -152,18 +180,18 @@ export function LibraryShelves({
               shelfId: section.shelfId,
               onMoveToShelf: (shelfId) => {
                 move(doc.id, shelfId, null);
-                focusBook(doc.id);
+                focusBook(doc.id, shelfId);
               },
               onNewShelf: () => setNaming({ book: doc.id }),
               onEarlier:
-                index > 0
+                !searching && index > 0
                   ? () => {
                       move(doc.id, section.shelfId, section.books[index - 1].id);
                       focusBook(doc.id);
                     }
                   : undefined,
               onLater:
-                index < section.books.length - 1
+                !searching && index < section.books.length - 1
                   ? () => {
                       move(doc.id, section.shelfId, section.books[index + 2]?.id ?? null);
                       focusBook(doc.id);
@@ -183,28 +211,19 @@ export function LibraryShelves({
         <span>
           {entries.length} {entries.length === 1 ? 'book' : 'books'}
         </span>
-        <div className="library__tools">
-          <label className="library__sort">
-            <span>Sort</span>
-            <select
-              value={layout.sort}
-              onChange={(event) => {
-                const sort = event.currentTarget.value as LibrarySort;
-                onEdit((current) => sortLibrary(current, sort, docs));
-              }}
-            >
-              {Object.entries(SORT_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button ref={newShelfButton} type="button" className="btn" onClick={() => setNaming({})}>
-            <FolderPlus aria-hidden="true" />
-            New shelf
-          </button>
-        </div>
+        <LibraryToolbar
+          search={search}
+          onSearch={setSearch}
+          view={view}
+          onView={(next) => {
+            setView(next);
+            saveView(next);
+          }}
+          sort={sort}
+          onSort={chooseSort}
+          newShelfButton={newShelfButton}
+          onNewShelf={() => setNaming({})}
+        />
       </div>
       {naming && (
         <ShelfNameForm
@@ -219,15 +238,21 @@ export function LibraryShelves({
         />
       )}
 
+      {searching && found === 0 && <p className="shelf__empty">No books match “{query}”.</p>}
+
       {sections.map((section, index) => {
         const { shelfId } = section;
-        const over = drag.dragged !== null && drag.target?.shelfId === shelfId && !drag.target.mark;
-        const across =
+        const count = searching
+          ? section.books.filter((doc) => matches(doc, query)).length
+          : section.books.length;
+        // A search shows only the shelves that have something to show.
+        if (searching && count === 0) return null;
+        // Light up the shelf a book would join, and one where it would simply go on the end.
+        const joining =
           drag.dragged !== null &&
-          layout.sort !== 'custom' &&
           drag.target?.shelfId === shelfId &&
-          shelfOf(layout, drag.dragged) !== shelfId;
-        const dropClass = over || across ? 'is-drop-target' : '';
+          (!drag.target.mark || shelfOf(layout, drag.dragged) !== shelfId);
+        const dropClass = joining ? 'is-drop-target' : '';
 
         // With no shelves the library is one plain grid.
         if (!shelved)
@@ -242,99 +267,50 @@ export function LibraryShelves({
             <div key="none" data-shelf="" className={`shelf ${dropClass}`}>
               <div className="shelf__header">
                 <h3 className="shelf__title">{section.name}</h3>
-                <span className="shelf__count">{section.books.length}</span>
+                <span className="shelf__count">{count}</span>
               </div>
               {section.books.length ? renderGrid(section) : <p className="shelf__empty">Drop a book here</p>}
             </div>
           );
         }
-        const open = !collapsed.has(shelfId);
+        const open = searching || !collapsed.has(shelfId);
+        const shelfClass = [
+          'shelf',
+          dropClass,
+          shelfDrag.dragged === shelfId && 'is-dragging',
+          shelfDrag.target?.beforeId === shelfId && 'drop-above',
+          shelfDrag.target?.beforeId === null && index === layout.shelves.length - 1 && 'drop-below',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        // Books on other devices count: deleting the shelf ungroups them there too.
+        const holds = layout.shelves[index].books.length > 0;
+        const shift = (by: -1 | 1) => () => {
+          onEdit((current) => moveShelf(current, shelfId, by));
+          focusLater(`[data-shelf="${shelfId}"] .overflow-menu__button`);
+        };
         return (
-          <div key={shelfId} data-shelf={shelfId} className={`shelf ${dropClass}`}>
-            <div className="shelf__header">
-              {renaming === shelfId ? (
-                <ShelfNameForm
-                  initial={section.name}
-                  submitLabel="Rename"
-                  onSubmit={(name) => {
-                    onEdit((current) => renameShelf(current, shelfId, name));
-                    setRenaming(null);
-                    focusLater(`[data-shelf="${shelfId}"] .shelf__toggle`);
-                  }}
-                  onCancel={() => {
-                    setRenaming(null);
-                    focusLater(`[data-shelf="${shelfId}"] .shelf__toggle`);
-                  }}
-                />
-              ) : (
-                <>
-                  <h3 className="shelf__title">
-                    <button
-                      type="button"
-                      className="shelf__toggle"
-                      aria-expanded={open}
-                      onClick={() => toggle(shelfId)}
-                    >
-                      <ChevronDown aria-hidden="true" />
-                      {section.name}
-                    </button>
-                  </h3>
-                  <span className="shelf__count">{section.books.length}</span>
-                  <OverflowMenu label={`Options for the shelf ${section.name}`} className="shelf__menu">
-                    {(close) => (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            setRenaming(shelfId);
-                          }}
-                        >
-                          Rename…
-                        </button>
-                        {index > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              close();
-                              onEdit((current) => moveShelf(current, shelfId, -1));
-                              focusLater(`[data-shelf="${shelfId}"] .overflow-menu__button`);
-                            }}
-                          >
-                            Move shelf up
-                          </button>
-                        )}
-                        {index < layout.shelves.length - 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              close();
-                              onEdit((current) => moveShelf(current, shelfId, 1));
-                              focusLater(`[data-shelf="${shelfId}"] .overflow-menu__button`);
-                            }}
-                          >
-                            Move shelf down
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            if (section.books.length) setDeleting(section);
-                            else {
-                              onEdit((current) => removeShelf(current, shelfId));
-                              requestAnimationFrame(() => newShelfButton.current?.focus());
-                            }
-                          }}
-                        >
-                          Delete shelf{section.books.length ? '…' : ''}
-                        </button>
-                      </>
-                    )}
-                  </OverflowMenu>
-                </>
-              )}
-            </div>
+          <div key={shelfId} data-shelf={shelfId} className={shelfClass}>
+            <ShelfHeader
+              name={section.name}
+              count={count}
+              open={open}
+              searching={searching}
+              confirmsDelete={holds}
+              onToggle={() => toggle(shelfId)}
+              onDragStart={(event) => shelfDrag.start(shelfId, event)}
+              onRename={(name) => onEdit((current) => renameShelf(current, shelfId, name))}
+              onRenameDone={() => focusLater(shelfToggle(shelfId))}
+              onMoveUp={index > 0 ? shift(-1) : undefined}
+              onMoveDown={index < layout.shelves.length - 1 ? shift(1) : undefined}
+              onDelete={() => {
+                if (holds) setDeleting(section);
+                else {
+                  onEdit((current) => removeShelf(current, shelfId));
+                  requestAnimationFrame(() => newShelfButton.current?.focus());
+                }
+              }}
+            />
             {open &&
               (section.books.length ? (
                 renderGrid(section)
@@ -348,6 +324,11 @@ export function LibraryShelves({
       {draggedDoc && (
         <div ref={drag.ghost} className="book-ghost" aria-hidden="true">
           <BookCover doc={draggedDoc} />
+        </div>
+      )}
+      {draggedShelf && (
+        <div ref={shelfDrag.ghost} className="shelf-ghost" aria-hidden="true">
+          {draggedShelf.name}
         </div>
       )}
       {deleting && (
@@ -367,6 +348,9 @@ export function LibraryShelves({
       )}
       <span className="visually-hidden" aria-live="polite">
         {announcement}
+      </span>
+      <span className="visually-hidden" aria-live="polite">
+        {searching ? `${found} ${found === 1 ? 'book' : 'books'} found` : ''}
       </span>
     </section>
   );
