@@ -6,8 +6,10 @@ import { extractPage, getTextIndex } from '../search/textIndex';
 import { readPageSelection } from '../notes/selectionNote';
 import { createTimedEngine, type SpeechEngine } from './engine';
 import { isInstalled, naturalVoiceSupported, removeInstalled } from './natural/assets';
+import { NEIGHBOR_PAGES } from './pageLines';
 import { loadPrefs, savePrefs } from './prefs';
 import { type Sentence, sentenceAt, splitSentences } from './sentences';
+import { normalizeForSpeech } from './speechText';
 import { pickDefaultVoice, type VoiceInfo, voicesFor } from './voices';
 import { createWebSpeechEngine, webSpeechAvailable } from './webSpeech';
 
@@ -196,14 +198,30 @@ function loadPage(page: number): Promise<PageSentences> {
   if (!loaded) {
     loaded = (async () => {
       const index = getTextIndex(book.docId, book.total);
-      let pageText = index.page(page);
-      if (!pageText) {
-        const { pdf } = useReaderStore.getState();
+      // Taken now: another book may be open by the time the neighboring pages are read.
+      const { pdf } = useReaderStore.getState();
+      const textOf = async (number: number): Promise<PageText> => {
+        const known = index.page(number);
+        if (known) return known;
         if (!pdf) throw new Error('The book is not loaded');
-        pageText = await extractPage(pdf, page);
-        index.add(pageText);
-      }
-      return { pageText, sentences: splitSentences(pageText) };
+        const extracted = await extractPage(pdf, number);
+        index.add(extracted);
+        return extracted;
+      };
+      const pageText = await textOf(page);
+      // The pages around show which lines are running headers. One that can't be read is left out.
+      const first = Math.max(1, page - NEIGHBOR_PAGES);
+      const last = Math.min(book.total, page + NEIGHBOR_PAGES);
+      const around = await Promise.all(
+        Array.from({ length: last - first + 1 }, (_, i) => textOf(first + i).catch(() => null)),
+      );
+      return {
+        pageText,
+        sentences: splitSentences(
+          pageText,
+          around.filter((other) => other !== null),
+        ),
+      };
     })();
     pages.set(page, loaded);
     // A failed page is retried next time rather than cached.
@@ -343,7 +361,8 @@ async function prefetchNext(at: Cursor, mine: number): Promise<void> {
     const next = await move(at, 1);
     if (!next || mine !== run) return;
     const { sentences } = await loadPage(next.page);
-    activeEngine().prefetch?.(sentences[next.index].text, { rate: useReadAloudStore.getState().rate });
+    const { rate } = useReadAloudStore.getState();
+    activeEngine().prefetch?.(normalizeForSpeech(sentences[next.index].text), { rate });
   } catch {
     // A hint only: the next sentence will be prepared when its turn comes.
   }
@@ -363,7 +382,7 @@ async function play(from: Cursor | null): Promise<void> {
       useReadAloudStore.setState({ status: 'playing' });
       follow(reading);
       const { rate } = useReadAloudStore.getState();
-      const speaking = activeEngine().speak(reading.sentence.text, { rate });
+      const speaking = activeEngine().speak(normalizeForSpeech(reading.sentence.text), { rate });
       void prefetchNext(at, mine);
       await speaking;
       if (mine !== run) return;

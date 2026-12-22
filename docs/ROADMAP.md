@@ -160,7 +160,6 @@ builds on the dependable local reading and note-taking loop.
 - ✅ **Highlights:** add colored text highlights and link them to margin notes.
 - ✅ **Go to:** one box (<kbd>G</kbd>) for pages, chapters, bookmarks, notes and reader actions.
 - ✅ **Book map:** the whole book along the reader's edge — chapters, annotations, hover previews, snapping to notes and bookmarks.
-- **Pinned reference pane:** keep a page, figure, or appendix visible beside the current reading location ([#8](https://github.com/Kevin-Taha/Scriptorium/issues/8)).
 - **Narrow layouts:** ✅ the margin becomes a rail of note markers and the page takes the width on small windows, tablets and phones; the sidebar overlays only when asked; on phones the toolbar folds history and Review into a More menu. Still to come: pinch-to-zoom and touch selection ([#18](https://github.com/Kevin-Taha/Scriptorium/issues/18)).
 - **Accessibility:** strengthen screen-reader semantics, focus management, contrast, and keyboard navigation throughout.
 
@@ -172,7 +171,7 @@ builds on the dependable local reading and note-taking loop.
 - **Define:** ✅ select a word and press <kbd>D</kbd> for its dictionary entry from Wiktionary (online). Still to come: an optional offline dictionary download.
 - **Rich notes:** ✅ bold and italic (<kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd>); Markdown and LaTeX if readers need more.
 - **Flashcards:** create spaced-repetition cards from notes for a later review session ([#6](https://github.com/Kevin-Taha/Scriptorium/issues/6)).
-- ✅ **Read aloud:** listen while the current sentence is highlighted, with the browser's voices or an optional natural voice that runs on the device (WebGPU, 353 MB download). Still to come: more voices and languages, units and symbols read aloud correctly ([#7](https://github.com/Kevin-Taha/Scriptorium/issues/7)).
+- ✅ **Read aloud:** listen while the current sentence is highlighted, with the browser's voices or an optional natural voice that runs on the device (WebGPU, 353 MB download). Still to come: more voices and languages ([#7](https://github.com/Kevin-Taha/Scriptorium/issues/7)).
 - **Ink notes:** support handwriting and drawing with pen devices.
 - **Annotated PDF export:** export compatible notes and highlights into a copy of the PDF.
 

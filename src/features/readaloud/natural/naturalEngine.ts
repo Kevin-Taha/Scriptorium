@@ -1,5 +1,5 @@
 import type { SpeechEngine } from '../engine';
-import { appBase } from './assets';
+import { appBase, removeInstalled } from './assets';
 import type { FromWorker, ToWorker } from './protocol';
 
 interface Audio {
@@ -164,7 +164,7 @@ export interface InstallResult {
 
 /**
  * Downloads the voice to this device, loads it, and times a sentence. `onBytes` hears each chunk as
- * it arrives. Aborting stops the work; files already complete stay on the device.
+ * it arrives. Aborting stops the work and deletes everything it had put on the device.
  */
 export async function installNaturalVoice(
   onBytes: (bytes: number) => void,
@@ -175,10 +175,15 @@ export async function installNaturalVoice(
   const abort = () => install.terminate();
   signal?.addEventListener('abort', abort);
   try {
+    signal?.throwIfAborted();
     await install.request({ type: 'load', download: true, base: appBase() });
     const result = await install.request({ type: 'benchmark' });
     if (result.type !== 'benchmark') throw new Error('The speed check failed.');
     return { ratio: result.ratio };
+  } catch (error) {
+    // The worker is already stopped, so nothing more gets written while this clears up.
+    if (signal?.aborted) await removeInstalled();
+    throw error;
   } finally {
     signal?.removeEventListener('abort', abort);
     install.terminate();
