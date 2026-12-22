@@ -122,6 +122,20 @@ describe('natural engine', () => {
 });
 
 describe('installNaturalVoice', () => {
+  it('deletes what was downloaded when cancelled', async () => {
+    const deleted = vi.fn(async () => true);
+    const removeEntry = vi.fn(async () => {});
+    vi.stubGlobal('caches', { delete: deleted });
+    vi.stubGlobal('navigator', { storage: { getDirectory: async () => ({ removeEntry }) } });
+    const { installNaturalVoice } = await import('./naturalEngine');
+    const cancel = new AbortController();
+    const install = installNaturalVoice(() => {}, cancel.signal);
+    cancel.abort();
+    await expect(install).rejects.toThrow();
+    expect(deleted).toHaveBeenCalledWith('scriptorium-natural-voice-v1');
+    expect(removeEntry).toHaveBeenCalledWith('natural-voice', { recursive: true });
+  });
+
   it('downloads, times a sentence, and releases the worker', async () => {
     const { installNaturalVoice } = await import('./naturalEngine');
     const result = await installNaturalVoice(() => {});
