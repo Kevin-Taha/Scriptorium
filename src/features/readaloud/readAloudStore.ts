@@ -6,6 +6,7 @@ import { extractPage, getTextIndex } from '../search/textIndex';
 import { readPageSelection } from '../notes/selectionNote';
 import { createTimedEngine, type SpeechEngine } from './engine';
 import { isInstalled, naturalVoiceSupported, removeInstalled } from './natural/assets';
+import { NEIGHBOR_PAGES } from './pageLines';
 import { loadPrefs, savePrefs } from './prefs';
 import { type Sentence, sentenceAt, splitSentences } from './sentences';
 import { normalizeForSpeech } from './speechText';
@@ -197,14 +198,23 @@ function loadPage(page: number): Promise<PageSentences> {
   if (!loaded) {
     loaded = (async () => {
       const index = getTextIndex(book.docId, book.total);
-      let pageText = index.page(page);
-      if (!pageText) {
+      const textOf = async (number: number): Promise<PageText> => {
+        const known = index.page(number);
+        if (known) return known;
         const { pdf } = useReaderStore.getState();
         if (!pdf) throw new Error('The book is not loaded');
-        pageText = await extractPage(pdf, page);
-        index.add(pageText);
-      }
-      return { pageText, sentences: splitSentences(pageText) };
+        const extracted = await extractPage(pdf, number);
+        index.add(extracted);
+        return extracted;
+      };
+      const pageText = await textOf(page);
+      // The pages around show which lines are running headers. One that can't be read is left out.
+      const first = Math.max(1, page - NEIGHBOR_PAGES);
+      const last = Math.min(book.total, page + NEIGHBOR_PAGES);
+      const around = await Promise.all(
+        Array.from({ length: last - first + 1 }, (_, i) => textOf(first + i).catch(() => null)),
+      );
+      return { pageText, sentences: splitSentences(pageText, around.filter((other) => other !== null)) };
     })();
     pages.set(page, loaded);
     // A failed page is retried next time rather than cached.

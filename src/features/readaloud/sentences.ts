@@ -3,6 +3,7 @@
  * search index's `PageText`, so what is spoken is exactly what is highlighted.
  */
 import { type PageText, rangeRects } from '../search/pageText';
+import { speechBlocks } from './pageLines';
 
 export interface Sentence {
   page: number;
@@ -41,13 +42,19 @@ function segments(text: string): { start: number; end: number }[] {
 }
 
 /**
- * The sentences of a page in reading order. Running headers, footers and page numbers (text
- * lying wholly within the top or bottom margin band) and anything with no letters or digits
- * are left out.
+ * The sentences of a page in reading order. Left out are running headers and footers recognized
+ * from the pages `around` this one, any text lying wholly within the top or bottom margin band,
+ * and anything with no letters or digits.
  */
-export function splitSentences(pageText: PageText): Sentence[] {
+export function splitSentences(pageText: PageText, around: readonly PageText[] = []): Sentence[] {
   const sentences: Sentence[] = [];
-  for (const { start, end } of segments(pageText.text)) {
+  const found = speechBlocks(pageText, around).flatMap((block) =>
+    segments(pageText.text.slice(block.start, block.end)).map(({ start, end }) => ({
+      start: block.start + start,
+      end: block.start + end,
+    })),
+  );
+  for (const { start, end } of found) {
     const text = pageText.text.slice(start, end);
     if (!SPEAKABLE.test(text)) continue;
     const rects = rangeRects(pageText, start, end);
