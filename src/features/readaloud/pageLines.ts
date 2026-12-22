@@ -62,9 +62,9 @@ const lineText = (pageText: PageText, line: Line): string =>
 function shape(pageText: PageText, line: Line): { words: string; numbers: number[] } {
   const numbers: number[] = [];
   const words = lineText(pageText, line).replace(/(?<![\d.])\d+(?!\.?\d)/g, (number) => {
-      numbers.push(Number(number));
-      return '#';
-    });
+    numbers.push(Number(number));
+    return '#';
+  });
   return { words, numbers };
 }
 

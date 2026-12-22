@@ -217,7 +217,10 @@ function loadPage(page: number): Promise<PageSentences> {
       );
       return {
         pageText,
-        sentences: splitSentences(pageText, around.filter((other) => other !== null)),
+        sentences: splitSentences(
+          pageText,
+          around.filter((other) => other !== null),
+        ),
       };
     })();
     pages.set(page, loaded);
