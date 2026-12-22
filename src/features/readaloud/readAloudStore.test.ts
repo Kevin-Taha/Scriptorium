@@ -130,6 +130,16 @@ describe('read aloud playback', () => {
     expect(state().status).toBe('playing');
   });
 
+  it('sends the voice spoken words and keeps the page text for the highlight', async () => {
+    const voice = fakeVoice();
+    setSpeechEngine(voice.engine);
+    openBook([['The car does 12 km/h.']]);
+    await startReadAloud();
+    toggleReadAloud();
+    await vi.waitFor(() => expect(voice.texts()).toEqual(['The car does 12 kilometers per hour.']));
+    expect(state().reading?.sentence.text).toBe('The car does 12 km/h.');
+  });
+
   it('closes again when the book has nothing to read', async () => {
     openBook([[]]);
     setSpeechEngine(fakeVoice().engine);

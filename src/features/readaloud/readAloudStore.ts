@@ -8,6 +8,7 @@ import { createTimedEngine, type SpeechEngine } from './engine';
 import { isInstalled, naturalVoiceSupported, removeInstalled } from './natural/assets';
 import { loadPrefs, savePrefs } from './prefs';
 import { type Sentence, sentenceAt, splitSentences } from './sentences';
+import { normalizeForSpeech } from './speechText';
 import { pickDefaultVoice, type VoiceInfo, voicesFor } from './voices';
 import { createWebSpeechEngine, webSpeechAvailable } from './webSpeech';
 
@@ -343,7 +344,8 @@ async function prefetchNext(at: Cursor, mine: number): Promise<void> {
     const next = await move(at, 1);
     if (!next || mine !== run) return;
     const { sentences } = await loadPage(next.page);
-    activeEngine().prefetch?.(sentences[next.index].text, { rate: useReadAloudStore.getState().rate });
+    const { rate } = useReadAloudStore.getState();
+    activeEngine().prefetch?.(normalizeForSpeech(sentences[next.index].text), { rate });
   } catch {
     // A hint only: the next sentence will be prepared when its turn comes.
   }
@@ -363,7 +365,7 @@ async function play(from: Cursor | null): Promise<void> {
       useReadAloudStore.setState({ status: 'playing' });
       follow(reading);
       const { rate } = useReadAloudStore.getState();
-      const speaking = activeEngine().speak(reading.sentence.text, { rate });
+      const speaking = activeEngine().speak(normalizeForSpeech(reading.sentence.text), { rate });
       void prefetchNext(at, mine);
       await speaking;
       if (mine !== run) return;
