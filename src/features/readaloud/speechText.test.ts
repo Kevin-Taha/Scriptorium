@@ -36,6 +36,10 @@ describe('normalizeForSpeech', () => {
     'A Ca²⁺ ion.',
     'The variable m is the mass of 2 moving parts.',
     'Born on May 4, 2024, in room 101.',
+    'Cited as 2005 J. Smith.',
+    'It fell in 1989 – 30 years ago.',
+    'Published in 1998¹ and revised.',
+    'Heat capacity in J/kg/K.',
   ])('leaves %s alone', (text) => {
     expect(normalizeForSpeech(text)).toBe(text);
   });

@@ -14,6 +14,9 @@ const EDGE_ZONE = 0.12;
 const CLEARANCE = 0.8;
 /** The same line on another page sits within this share of the page height. */
 const SAME_HEIGHT = 0.01;
+/** A line starting like this numbers a part of the book, so it is read even if it counts up with the pages. */
+const NUMBERED_ITEM =
+  /^(?:answer|definition|example|exercise|figure|lemma|problem|question|solution|step|table|theorem)\s+\d/i;
 
 interface Line {
   top: number;
@@ -52,25 +55,32 @@ function edgeLines(lines: readonly Line[]): Line[] {
   return found;
 }
 
+const lineText = (pageText: PageText, line: Line): string =>
+  line.spans.map(({ start, end }) => pageText.text.slice(start, end).trim()).join(' ');
+
 /** A line's text with its whole numbers taken out. Dotted ones ("3.1") stay: they name things. */
 function shape(pageText: PageText, line: Line): { words: string; numbers: number[] } {
   const numbers: number[] = [];
-  const words = line.spans
-    .map(({ start, end }) => pageText.text.slice(start, end).trim())
-    .join(' ')
-    .replace(/(?<![\d.])\d+(?!\.?\d)/g, (number) => {
+  const words = lineText(pageText, line).replace(/(?<![\d.])\d+(?!\.?\d)/g, (number) => {
       numbers.push(Number(number));
       return '#';
     });
   return { words, numbers };
 }
 
+/** A nearby page and the lines on it that could be running headers or footers. */
+interface Neighbor {
+  text: PageText;
+  lines: Line[];
+}
+
 /** Whether `line` recurs on enough of the pages around, its numbers either fixed or counting pages. */
-function recurs(pageText: PageText, line: Line, around: readonly { page: number; lines: Line[]; text: PageText }[]) {
+function recurs(pageText: PageText, line: Line, around: readonly Neighbor[]): boolean {
+  if (NUMBERED_ITEM.test(lineText(pageText, line))) return false;
   const mine = shape(pageText, line);
   let pages = 1;
   for (const other of around) {
-    const apart = other.page - pageText.page;
+    const apart = other.text.page - pageText.page;
     const matches = other.lines.some((candidate) => {
       if (Math.abs(candidate.top - line.top) > SAME_HEIGHT) return false;
       const theirs = shape(other.text, candidate);
@@ -84,7 +94,8 @@ function recurs(pageText: PageText, line: Line, around: readonly { page: number;
   return pages >= MIN_PAGES;
 }
 
-const lowerQuartile = (values: number[]): number => values.sort((a, b) => a - b)[(values.length - 1) >> 2] ?? 0;
+const lowerQuartile = (values: number[]): number =>
+  values.sort((a, b) => a - b)[(values.length - 1) >> 2] ?? 0;
 
 /** A line ending like this carries on, or has already ended its sentence. */
 const PUNCTUATED = /[.!?:;,…]["'”’)\]]*$/;
@@ -94,11 +105,14 @@ const PUNCTUATED = /[.!?:;,…]["'”’)\]]*$/;
  * on the pages `around` are left out, and a stretch also ends where a line without punctuation is
  * followed by an unusually large gap, so a heading doesn't run into the paragraph below it.
  */
-export function speechBlocks(pageText: PageText, around: readonly PageText[]): { start: number; end: number }[] {
+export function speechBlocks(
+  pageText: PageText,
+  around: readonly PageText[],
+): { start: number; end: number }[] {
   const lines = pageLines(pageText);
   const others = around
     .filter((text) => text.page !== pageText.page)
-    .map((text) => ({ page: text.page, text, lines: edgeLines(pageLines(text)) }));
+    .map((text) => ({ text, lines: edgeLines(pageLines(text)) }));
   const skipped = edgeLines(lines).filter((line) => recurs(pageText, line, others));
 
   const cuts = skipped.flatMap((line) => line.spans);
@@ -108,7 +122,10 @@ export function speechBlocks(pageText: PageText, around: readonly PageText[]): {
     const above = lines[i];
     const height = above.bottom - above.top;
     const end = Math.max(...above.spans.map((span) => span.end));
-    if (gaps[i] > Math.max(height * 0.6, usual * 1.6) && !PUNCTUATED.test(pageText.text.slice(0, end).trimEnd())) {
+    if (
+      gaps[i] > Math.max(height * 0.6, usual * 1.6) &&
+      !PUNCTUATED.test(pageText.text.slice(0, end).trimEnd())
+    ) {
       cuts.push({ start: end, end });
     }
   });

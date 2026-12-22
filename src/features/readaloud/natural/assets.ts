@@ -135,7 +135,16 @@ export const modelStore = {
   },
   async clear(): Promise<void> {
     const top = await navigator.storage.getDirectory();
-    await top.removeEntry('natural-voice', { recursive: true }).catch(() => undefined);
+    // A worker that has just been stopped can hold its file locked for a moment longer.
+    for (let attempt = 0; attempt < 50; attempt++) {
+      try {
+        await top.removeEntry('natural-voice', { recursive: true });
+        return;
+      } catch (error) {
+        if ((error as Error).name !== 'NoModificationAllowedError') return;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
   },
 };
 

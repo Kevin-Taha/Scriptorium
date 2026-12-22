@@ -8,6 +8,8 @@
  * - Hyphens between numbers ("2-1" may be a figure number, not a range).
  * - Units with no number before them, unless written as a rate ("m/s").
  * - A one-letter unit stuck to its number ("1990s", "5m").
+ * - A capital that looks like an initial ("2005 J. Smith").
+ * - Spaced dashes, chains of rates ("J/kg/K") and products of units ("m s⁻¹" is only partly read).
  * - Superscripts after a whole word, which are usually footnote marks, and charges such as Ca²⁺.
  * - Equations as a whole, Greek letters and units not listed here.
  */
@@ -73,7 +75,7 @@ const END = String.raw`(?![\p{L}\p{N}^⁺⁻])`;
 
 /** "km/h", "m/s²": a rate reads the same with or without a number before it. */
 const RATE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}/])(?:(${NUMBER})\s?)?(${unit})/(${unit})(${EXPONENT})?${END}`,
+  String.raw`(?<![\p{L}\p{N}/])(?:(${NUMBER})\s?)?(${unit})/(${unit})(${EXPONENT})?(?!/)${END}`,
   'gu',
 );
 /** A number and its unit: "12 kg", "20°C", "5 m²", "3 s⁻¹". */
@@ -81,11 +83,8 @@ const QUANTITY = new RegExp(
   String.raw`(?<![\p{L}\p{N}.,])(${NUMBER})(\s?)(${unit})(${EXPONENT})?${END}`,
   'gu',
 );
-/** "3–5", but not a longer chain such as an ISBN. */
-const RANGE = new RegExp(
-  String.raw`(?<![\d.,–])(${NUMBER})\s?–\s?(?=(?:${NUMBER})(?![\d–]))`,
-  'g',
-);
+/** "3–5", but not a longer chain such as an ISBN, nor a spaced dash between clauses. */
+const RANGE = new RegExp(String.raw`(?<![\d.,–])(${NUMBER})–(?=(?:${NUMBER})(?![\d–]))`, 'g');
 /** A power of a number, a single letter or a bracket: "10^3", "x²", "(a + b)²". */
 const POWER = new RegExp(String.raw`(\b\d+|(?<!\p{L})\p{L}|\))(${EXPONENT})${END}`, 'gu');
 
@@ -128,12 +127,19 @@ export function normalizeForSpeech(text: string): string {
         const rate = `${unitWords(top, undefined, number === '1')} per ${per}`;
         return number ? `${number} ${rate}` : rate;
       })
-      .replace(QUANTITY, (match, number, space, symbol, exponent) => {
+      .replace(QUANTITY, (match, number, space, symbol, exponent, at: number, whole: string) => {
         // "1990s" and "5m" (million) are not quantities.
         if (!space && /^\p{L}$/u.test(symbol)) return match;
+        // Nor is the initial in "2005 J. Smith".
+        const rest = whole.slice(at + match.length);
+        if (/^\p{Lu}$/u.test(symbol) && !exponent && /^\.\s?\p{Lu}/u.test(rest)) return match;
         return `${number} ${unitWords(symbol, exponent, number === '1')}`;
       })
-      .replace(POWER, (_, base, exponent) => `${base} ${power(exponentValue(exponent))}`)
+      // A power of one is a footnote mark.
+      .replace(POWER, (match, base, exponent) => {
+        const value = exponentValue(exponent);
+        return value === 1 ? match : `${base} ${power(value)}`;
+      })
       // "H₂O"
       .replace(/[₀-₉]+/g, (digits) => ` ${[...digits].map((d) => SUBSCRIPTS.indexOf(d)).join('')} `)
       .replace(/[×÷−±≈≠≤≥]/g, (symbol) => ` ${SYMBOLS[symbol]} `)

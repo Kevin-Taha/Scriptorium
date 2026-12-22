@@ -198,10 +198,11 @@ function loadPage(page: number): Promise<PageSentences> {
   if (!loaded) {
     loaded = (async () => {
       const index = getTextIndex(book.docId, book.total);
+      // Taken now: another book may be open by the time the neighboring pages are read.
+      const { pdf } = useReaderStore.getState();
       const textOf = async (number: number): Promise<PageText> => {
         const known = index.page(number);
         if (known) return known;
-        const { pdf } = useReaderStore.getState();
         if (!pdf) throw new Error('The book is not loaded');
         const extracted = await extractPage(pdf, number);
         index.add(extracted);
@@ -214,7 +215,10 @@ function loadPage(page: number): Promise<PageSentences> {
       const around = await Promise.all(
         Array.from({ length: last - first + 1 }, (_, i) => textOf(first + i).catch(() => null)),
       );
-      return { pageText, sentences: splitSentences(pageText, around.filter((other) => other !== null)) };
+      return {
+        pageText,
+        sentences: splitSentences(pageText, around.filter((other) => other !== null)),
+      };
     })();
     pages.set(page, loaded);
     // A failed page is retried next time rather than cached.

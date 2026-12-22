@@ -136,6 +136,15 @@ describe('installNaturalVoice', () => {
     expect(removeEntry).toHaveBeenCalledWith('natural-voice', { recursive: true });
   });
 
+  it('keeps trying while the stopped worker still holds a file', async () => {
+    const locked = new DOMException('locked', 'NoModificationAllowedError');
+    const removeEntry = vi.fn(async () => {}).mockRejectedValueOnce(locked);
+    vi.stubGlobal('navigator', { storage: { getDirectory: async () => ({ removeEntry }) } });
+    const { modelStore } = await import('./assets');
+    await modelStore.clear();
+    expect(removeEntry).toHaveBeenCalledTimes(2);
+  });
+
   it('downloads, times a sentence, and releases the worker', async () => {
     const { installNaturalVoice } = await import('./naturalEngine');
     const result = await installNaturalVoice(() => {});
