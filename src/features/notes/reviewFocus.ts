@@ -6,6 +6,15 @@ export function focusedItemId(): string | undefined {
   return element?.dataset.noteId ?? element?.dataset.highlightId;
 }
 
+/** The most recently added note or highlight, keeping reading order for ties. */
+export function latestItem(items: readonly AnnotationItem[]): AnnotationItem | undefined {
+  let latest: AnnotationItem | undefined;
+  for (const item of items) {
+    if (!latest || item.createdAt > latest.createdAt) latest = item;
+  }
+  return latest;
+}
+
 /** Moves through the complete filtered list, including items outside the rendered window. */
 export function adjacentItem(
   items: readonly AnnotationItem[],

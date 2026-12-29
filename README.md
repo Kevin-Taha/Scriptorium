@@ -47,7 +47,8 @@ and any book can have its own instead.
 ## Review your notes
 
 <kbd>Shift</kbd>+<kbd>R</kbd> lays out every annotated page with its thumbnail, notes and highlights.
-Filter by color or text, edit in place, and export to Markdown.
+Filter by color or text, edit in place, and export to Markdown. Choose **Latest** (under **More** on
+narrow screens) to jump to the newest note or highlight that matches your filters.
 Large reviews load pages as you scroll; the review filter still searches every note. Select **Show all
 pages** to make every note available to the browser's Find command or an assistive technology at once.
 

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { ArrowLeft, Download, Search, Tags, X } from 'lucide-react';
+import { ArrowLeft, Download, History, Search, Tags, X } from 'lucide-react';
 import { ThemeMenu } from '@/app/ThemeMenu';
 import { NOTE_COLORS, type NoteColor } from '@/lib/types';
 import { ariaKeyShortcuts, keyLabel, withShortcut } from '../commands/keys';
@@ -24,6 +24,7 @@ interface ReviewToolbarProps {
   filters: ReviewFilters;
   density: ReviewDensity;
   searchRef: RefObject<HTMLInputElement | null>;
+  onJumpToLatest?(): void;
   onFiltersChange(filters: ReviewFilters): void;
   onDensityChange(density: ReviewDensity): void;
   onBack(): void;
@@ -37,7 +38,7 @@ const DENSITIES: { id: ReviewDensity; label: string }[] = [
 
 export function ReviewToolbar(props: ReviewToolbarProps) {
   const { title, countText, hasNotes, exportCount, colorCounts, filters, density, searchRef } = props;
-  const { onFiltersChange, onDensityChange, onBack, onExport } = props;
+  const { onJumpToLatest, onFiltersChange, onDensityChange, onBack, onExport } = props;
 
   const meanings = useColorMeanings();
 
@@ -134,6 +135,19 @@ export function ReviewToolbar(props: ReviewToolbarProps) {
               );
             })}
           </div>
+        )}
+
+        {hasNotes && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm review__latest tooltip tooltip--below"
+            data-tooltip="Jump to latest note or highlight"
+            aria-label="Jump to latest note or highlight"
+            disabled={!onJumpToLatest}
+            onClick={onJumpToLatest}
+          >
+            <History /> Latest
+          </button>
         )}
 
         {/* Offered before there is anything to filter, so it can be found from the start. */}
