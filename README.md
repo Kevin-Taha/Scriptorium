@@ -71,8 +71,9 @@ jumps; its menu skips straight to any earlier one.
 
 ## Focus mode and themes
 
-<kbd>F</kbd> hides everything but the page, and <kbd>R</kbd> adds a reading ruler. Light, sepia and
-dark themes, with optional page inversion for reading at night.
+<kbd>F</kbd> hides everything but the page and goes fullscreen when your browser allows it.
+Press <kbd>F</kbd> or <kbd>Esc</kbd> to leave. <kbd>R</kbd> adds a reading ruler. Light, sepia
+and dark themes, with optional page inversion for reading at night.
 
 ![Focus mode in the sepia theme, with the reading ruler marking one line of text.](docs/images/focus.webp)
 

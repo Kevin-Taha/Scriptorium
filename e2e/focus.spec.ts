@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { addNote, backToLibrary, goToPage, importFixture, openAppearance } from './support/reader';
 
 const html = (page: Page) => page.locator('html');
+const fullscreen = (page: Page) => page.locator('html:fullscreen');
 const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Reader' });
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Sidebar' });
 /** The Focus mode switch, in the Appearance menu (opened if need be). */
@@ -39,6 +40,7 @@ test('F enters focus mode, keeps your page, brings the toolbar back at the top e
 
   await page.keyboard.press('f');
   await expect(html(page)).toHaveClass(/focus-mode/);
+  await expect(fullscreen(page)).toHaveCount(1);
   await expect(sidebar(page)).toHaveCount(0);
   await expect(toolbar(page)).toHaveCSS('opacity', '0');
   const hint = page.locator('.focus-hint-region');
@@ -57,6 +59,7 @@ test('F enters focus mode, keeps your page, brings the toolbar back at the top e
 
   await page.keyboard.press('Escape');
   await expect(html(page)).not.toHaveClass(/focus-mode/);
+  await expect(fullscreen(page)).toHaveCount(0);
   await expect(sidebar(page)).toBeVisible();
   await expect(toolbar(page)).toHaveCSS('opacity', '1');
   await expect(page.locator('#page-field')).toHaveValue('14');
@@ -68,6 +71,16 @@ test('F enters focus mode, keeps your page, brings the toolbar back at the top e
   await expect(html(page)).not.toHaveClass(/focus-mode/);
   await expect(sidebar(page)).toBeVisible();
   await expect(page.locator('#page-field')).toHaveValue('14');
+});
+
+test('leaving fullscreen in the browser also ends focus mode', async ({ page }) => {
+  await readOnPage(page, 3);
+  await page.keyboard.press('f');
+  await expect(fullscreen(page)).toHaveCount(1);
+
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(html(page)).not.toHaveClass(/focus-mode/);
+  await expect(sidebar(page)).toBeVisible();
 });
 
 test('Esc that closes the selection toolbar stays in focus mode', async ({ page }) => {
@@ -100,6 +113,7 @@ test('a sidebar that was closed stays closed, and the Appearance switch reflects
 
   await (await focusSwitch(page)).click();
   await expect(html(page)).toHaveClass(/focus-mode/);
+  await expect(fullscreen(page)).toHaveCount(1);
   await expect(page.getByRole('dialog', { name: 'Appearance' })).toHaveCount(0);
   await expect(toolbar(page)).toHaveCSS('opacity', '0');
 
@@ -110,6 +124,7 @@ test('a sidebar that was closed stays closed, and the Appearance switch reflects
   await expect(await focusSwitch(page)).toBeChecked();
   await (await focusSwitch(page)).click();
   await expect(html(page)).not.toHaveClass(/focus-mode/);
+  await expect(fullscreen(page)).toHaveCount(0);
   await expect(sidebar(page)).toHaveCount(0);
   await expect(page.locator('#page-field')).toHaveValue('6');
 });
@@ -124,6 +139,7 @@ test('keyboard focus brings the toolbar back, and leaving the reader ends focus 
 
   await backToLibrary(page);
   await expect(html(page)).not.toHaveClass(/focus-mode/);
+  await expect(fullscreen(page)).toHaveCount(0);
 });
 
 test('focus mode dims the other pages and fades margin notes until their page is hovered', async ({
