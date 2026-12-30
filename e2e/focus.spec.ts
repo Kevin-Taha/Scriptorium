@@ -83,6 +83,29 @@ test('leaving fullscreen in the browser also ends focus mode', async ({ page }) 
   await expect(sidebar(page)).toBeVisible();
 });
 
+test('leaving focus mode preserves fullscreen if it was already on', async ({ page }) => {
+  await readOnPage(page, 3);
+  await page.evaluate(() => document.documentElement.requestFullscreen());
+  await page.keyboard.press('f');
+  await expect(html(page)).toHaveClass(/focus-mode/);
+  await page.keyboard.press('f');
+  await expect(html(page)).not.toHaveClass(/focus-mode/);
+  await expect(fullscreen(page)).toHaveCount(1);
+});
+
+test('focus mode still works when the browser denies fullscreen', async ({ page }) => {
+  await readOnPage(page, 3);
+  await page.evaluate(() => {
+    document.documentElement.requestFullscreen = () => Promise.reject(new TypeError('Fullscreen denied'));
+  });
+  await page.keyboard.press('f');
+  await expect(html(page)).toHaveClass(/focus-mode/);
+  await expect(fullscreen(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(html(page)).not.toHaveClass(/focus-mode/);
+  expect(await page.pageErrors()).toEqual([]);
+});
+
 test('Esc that closes the selection toolbar stays in focus mode', async ({ page }) => {
   await readOnPage(page, 14);
   await page.keyboard.press('f');
