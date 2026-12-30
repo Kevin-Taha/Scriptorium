@@ -20,7 +20,7 @@ function offscreen(page: Page): Promise<string[]> {
   );
 }
 
-for (const width of [320, 375, 600, 760, 761, 900, 1280]) {
+for (const width of [320, 375, 600, 760, 761, 900, 901, 1280]) {
   test(`every review control is within a ${width}px window`, async ({ page }) => {
     await page.setViewportSize({ width, height: 720 });
     expect(await offscreen(page)).toEqual([]);
@@ -36,6 +36,21 @@ for (const width of [320, 375, 600, 760, 761, 900, 1280]) {
     expect(await offscreen(page)).toEqual([]);
   });
 }
+
+test('Latest in the phone menu only jumps when there is a match', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 720 });
+  const more = page.getByRole('button', { name: 'More' });
+  const latest = page.getByRole('button', { name: 'Jump to latest note or highlight' });
+  await page.getByRole('searchbox', { name: 'Filter notes' }).fill('missing');
+  await more.click();
+  await expect(latest).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Clear text filter' }).click();
+  await more.click();
+  await latest.click();
+  await expect(latest).toBeHidden();
+  await expect(page.locator('.review-note')).toBeFocused();
+});
 
 test('the phone menu works, and Esc closes it without leaving the review', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 });

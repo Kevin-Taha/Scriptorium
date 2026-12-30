@@ -25,7 +25,7 @@ import {
   searchTerms,
   type ReviewFilters,
 } from './reviewFilter';
-import { adjacentItem, focusedItemId, neighborItem } from './reviewFocus';
+import { adjacentItem, focusedItemId, latestItem, neighborItem } from './reviewFocus';
 import { ReviewPageSlot } from './ReviewPageSlot';
 import { ReviewToolbar } from './ReviewToolbar';
 import { useReviewShortcuts } from './useReviewShortcuts';
@@ -100,6 +100,10 @@ export function NotesReview() {
     searchRef.current?.focus();
     searchRef.current?.select();
   }, []);
+  const focusLatest = () => {
+    const item = latestItem(visibleItems);
+    if (item) setFocusRequest({ id: item.id, page: item.page });
+  };
   const focusAdjacent = useCallback((direction: 1 | -1) => {
     const item = adjacentItem(visibleItemsRef.current, focusedItemId(), direction);
     if (item) setFocusRequest({ id: item.id, page: item.page });
@@ -224,6 +228,7 @@ export function NotesReview() {
         filters={filters}
         density={density}
         searchRef={searchRef}
+        onJumpToLatest={visibleItems.length ? focusLatest : undefined}
         onFiltersChange={setFilters}
         onDensityChange={setDensity}
         onBack={goBack}

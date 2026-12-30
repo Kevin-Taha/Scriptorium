@@ -279,8 +279,7 @@
   }
 }
 
-/* Narrow windows and phones: Back, the filter box and More. ReviewMore.tsx uses the same width. */
-@media (max-width: 760px) {
+@media (max-width: 1200px) {
   .review__back {
     width: var(--btn-height);
     padding: 0;
@@ -296,6 +295,10 @@
   .review__toolbar > .divider {
     display: none;
   }
+}
+
+/* Narrow windows and phones: Back, the filter box and More. ReviewMore.tsx uses the same width. */
+@media (max-width: 760px) {
   .review__toolbar > .review__spacer {
     display: none;
   }
@@ -349,7 +352,8 @@
   .review__toolbar .review-more__panel > .theme-menu::before {
     display: none;
   }
-  /* Density and theme first; the buttons share the last row. */
+  /* Density and theme first, then the buttons. */
+  .review-more__panel > .review__latest,
   .review-more__panel > .review__key,
   .review-more__panel > .review-tooltip-end {
     order: 1;
@@ -577,7 +581,8 @@
   transition: var(--transition-colors);
 }
 
-.review-note:hover {
+.review-note:hover,
+.review-note:focus {
   background: var(--color-hover);
 }
 

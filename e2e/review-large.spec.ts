@@ -32,6 +32,7 @@ test('large review loads pages on demand while navigation, filters and full-list
     const tx = db.transaction(['notes', 'highlights'], 'readwrite');
     for (let pageNumber = 1; pageNumber <= 60; pageNumber++) {
       for (let n = 0; n < 2; n++) {
+        const createdAt = pageNumber === 32 && n === 0 ? 1000 : pageNumber * 2 + n;
         tx.objectStore('notes').put({
           id: `large-${pageNumber}-${n}`,
           docId,
@@ -39,8 +40,8 @@ test('large review loads pages on demand while navigation, filters and full-list
           y: (n + 1) / 3,
           text: `Observation ${pageNumber} item ${n}${pageNumber % 10 === 0 && n === 0 ? `\n${'Long note. '.repeat(100)}` : ''}`,
           color: 'amber',
-          createdAt: pageNumber * 2 + n,
-          updatedAt: pageNumber * 2 + n,
+          createdAt,
+          updatedAt: createdAt,
         });
       }
     }
@@ -67,6 +68,16 @@ test('large review loads pages on demand while navigation, filters and full-list
   await expect(slots).toHaveCount(60);
   await expect(page.locator('.review-row').first()).toBeVisible();
   await expect.poll(() => page.locator('.review-row').count()).toBeLessThan(20);
+
+  // The latest note is on an unloaded page in the middle of the book.
+  const latest = page.getByRole('button', { name: 'Jump to latest note or highlight' });
+  await expect(slots.nth(31).locator('.review-row')).toHaveCount(0);
+  await latest.click();
+  const newest = page.locator('[data-note-id="large-32-0"]');
+  await expect(newest).toBeFocused();
+  await expect(newest).toBeInViewport();
+  await page.keyboard.press('j');
+  await expect(page.locator('[data-note-id="large-32-1"]')).toBeFocused();
 
   // The keyboard can reach the last item even though its page is not mounted yet.
   await expect(slots.last().locator('.review-row')).toHaveCount(0);
@@ -112,6 +123,8 @@ test('large review loads pages on demand while navigation, filters and full-list
   await page.getByRole('searchbox', { name: 'Filter notes' }).fill('Observation 40 item 1');
   await expect(slots).toHaveCount(1);
   await expect(page.locator('.review-note')).toHaveCount(1);
+  await latest.click();
+  await expect(page.locator('[data-note-id="large-40-1"]')).toBeFocused();
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export Markdown' }).click();
   const stream = await (await downloadPromise).createReadStream();
