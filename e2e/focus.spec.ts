@@ -83,6 +83,24 @@ test('leaving fullscreen in the browser also ends focus mode', async ({ page }) 
   await expect(sidebar(page)).toBeVisible();
 });
 
+test('turning focus mode back on during a fullscreen exit restores fullscreen', async ({ page }) => {
+  await readOnPage(page, 3);
+  await page.keyboard.press('f');
+  await expect(fullscreen(page)).toHaveCount(1);
+
+  // Both presses in one turn, before the browser can finish exiting.
+  await page.evaluate(() => {
+    const changed = new Promise<void>((resolve) => {
+      document.addEventListener('fullscreenchange', () => resolve(), { once: true });
+    });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }));
+    return changed;
+  });
+  await expect(fullscreen(page)).toHaveCount(1);
+  await expect(html(page)).toHaveClass(/focus-mode/);
+});
+
 test('leaving focus mode preserves fullscreen if it was already on', async ({ page }) => {
   await readOnPage(page, 3);
   await page.evaluate(() => document.documentElement.requestFullscreen());

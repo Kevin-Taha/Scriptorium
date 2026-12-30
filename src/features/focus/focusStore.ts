@@ -39,6 +39,12 @@ export function exitFocusMode(): void {
   ownsFullscreen = false;
   document.removeEventListener('fullscreenchange', onFullscreenChange);
   if (document.fullscreenElement === document.documentElement) {
-    void document.exitFullscreen().catch(() => {});
+    void document
+      .exitFullscreen()
+      .then(() => {
+        // A quick second toggle can turn focus mode back on before the browser finishes exiting.
+        if (useFocusStore.getState().active) void enterFullscreen();
+      })
+      .catch(() => {});
   }
 }
